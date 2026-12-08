@@ -74,9 +74,9 @@ An interactive 3D Car Showroom built with **Unity 6 LTS (URP)** and deployed to 
 ---
 
 ## How to Run
-- **Unity Version:** Unity 6 LTS (`6000.0.x`)
+- **Unity Version:** Unity 6 (`6000.6.6f1`)
 - **Render Pipeline:** Universal Render Pipeline (URP)
-- **Main Scene:** `Assets/Scenes/Showroom.unity` *(to be created)*
+- **Main Scene:** `Assets/Scenes/SampleScene.unity` *(will be renamed/expanded to `Showroom.unity`)*
 - **Build Target:** WebGL (GitHub Pages via `/docs`) & Desktop Release (`v1.0`)
 
 ---
