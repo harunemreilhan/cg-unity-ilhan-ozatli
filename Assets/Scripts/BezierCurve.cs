@@ -44,5 +44,22 @@ public class BezierCurve : MonoBehaviour
             prev = curr;
         }
     }
+    public Vector3 EvaluateLocal(float t)
+    {
+        t = Mathf.Clamp01(t);
+        Vector3[] pts = (Vector3[])controlPoints.Clone();
+        for (int level = pts.Length - 1; level > 0; level--)
+            for (int i = 0; i < level; i++)
+                pts[i] = Vector3.Lerp(pts[i], pts[i + 1], t);
+        return pts[0];
+    }
+
+    public Vector3 EvaluateTangentLocal(float t)
+    {
+        Vector3 p0 = EvaluateLocal(t - 0.001f);
+        Vector3 p1 = EvaluateLocal(t + 0.001f);
+        return (p1 - p0).normalized; // Eğrinin o noktadaki gidiş yönü (teğet)
+    }
+
 }
 
