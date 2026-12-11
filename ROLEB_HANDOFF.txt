@@ -33,3 +33,16 @@ Integration:
 Merge feature/cagri-m2-assets into the shared project.
 Place the prefabs in the main scene and adjust their positions.
 Keep the existing main scene camera and controls.
+
+Panoramic skybox update:
+Industrial Sunset 02 by Sergej Majboroda, Poly Haven, CC0.
+https://polyhaven.com/a/industrial_sunset_02
+https://polyhaven.com/license
+
+M_Showroom_Sky uses Skybox/Panoramic with a 360-degree
+latitude-longitude HDR image.
+
+Texture filtering:
+The panoramic HDR texture uses Trilinear filtering with
+mipmaps enabled. Trilinear filtering blends between mip
+levels to make changes in texture detail smoother.
