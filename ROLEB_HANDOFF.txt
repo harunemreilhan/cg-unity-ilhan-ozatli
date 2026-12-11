@@ -46,3 +46,13 @@ Texture filtering:
 The panoramic HDR texture uses Trilinear filtering with
 mipmaps enabled. Trilinear filtering blends between mip
 levels to make changes in texture detail smoother.
+
+Sports car:
+Kenney Car Kit - sedan-sports.fbx
+Creator: Kenney
+License: CC0
+Source: https://kenney.nl/assets/car-kit
+License copy: Assets/RoleB/Models/KenneyCar/License.txt
+Prefab: Assets/RoleB/Prefabs/SportsCar.prefab
+The car is an external secondary asset.
+The team's custom Blender model is PodiumKiosk.
