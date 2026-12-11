@@ -1,0 +1,35 @@
+Role B - M2 assets
+
+Test scene:
+Assets/RoleB/Scenes/RoleB_AssetTest.unity
+
+Reusable prefabs in Assets/RoleB/Prefabs:
+PodiumKiosk - model with PBR podium and emissive kiosk
+ShowroomFloor - tiled PBR floor
+AnimatedUV_Display - procedural stripes with UV scrolling
+GlassPanel - transparent glass example
+
+Scripts:
+UVScroller changes the texture offset during Play mode.
+ProceduralStripes creates a stripe texture during Play mode.
+
+Skybox:
+Assign Assets/RoleB/Materials/M_Showroom_Sky.mat
+in Lighting > Environment > Skybox Material.
+Assign the scene Directional Light as Sun Source.
+
+Texture sources:
+ambientCG Metal032 - CC0
+https://ambientcg.com/view?id=Metal032
+ambientCG Tiles074 - CC0
+https://ambientcg.com/view?id=Tiles074
+License: https://docs.ambientcg.com/license/
+
+Packed maps:
+Red channel = metallic
+Alpha channel = 1 - roughness
+
+Integration:
+Merge feature/cagri-m2-assets into the shared project.
+Place the prefabs in the main scene and adjust their positions.
+Keep the existing main scene camera and controls.
