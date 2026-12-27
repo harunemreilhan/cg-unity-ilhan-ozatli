@@ -128,14 +128,33 @@ public static class ShowroomM3Builder
             patrolSO.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // 7. Ensure SportsCar has a collider for Physics.Raycast
-        GameObject sportsCar = GameObject.Find("SportsCar");
-        if (sportsCar != null && sportsCar.GetComponentInChildren<Collider>() == null)
+        // 7. Replace boxy toy car with sleek Blender Supercar inside Turntable -> CarRoot
+        GameObject oldSportsCar = GameObject.Find("SportsCar");
+        if (oldSportsCar != null) oldSportsCar.SetActive(false);
+
+        GameObject carRoot = GameObject.Find("CarRoot");
+        GameObject existingSuper = GameObject.Find("Supercar");
+        if (existingSuper != null) Object.DestroyImmediate(existingSuper);
+
+        GameObject supercarObj = null;
+        GameObject supercarFbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Supercar.fbx");
+        if (supercarFbx != null && carRoot != null)
         {
-            var bc = sportsCar.AddComponent<BoxCollider>();
-            bc.center = new Vector3(0f, 0.55f, 0f);
-            bc.size = new Vector3(1.6f, 1.1f, 3.4f);
+            supercarObj = (GameObject)PrefabUtility.InstantiatePrefab(supercarFbx);
+            supercarObj.name = "Supercar";
+            supercarObj.transform.SetParent(carRoot.transform, false);
+            supercarObj.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+            supercarObj.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            supercarObj.transform.localScale = Vector3.one * 0.85f;
+
+            var bc = supercarObj.AddComponent<BoxCollider>();
+            bc.center = new Vector3(0f, 0.6f, 0f);
+            bc.size = new Vector3(2.0f, 1.2f, 4.3f);
         }
+
+        // Hide the old grey cylinder wheel placeholder so only the supercar's real wheels show
+        GameObject oldWheelHub = GameObject.Find("WheelHub_FL");
+        if (oldWheelHub != null) oldWheelHub.SetActive(false);
 
         // 8. Setup ShowroomAudio
         GameObject existingAudio = GameObject.Find("ShowroomAudio");
@@ -170,10 +189,16 @@ public static class ShowroomM3Builder
         GameObject badge = GameObject.Find("FloatingBadge");
         if (badge != null && badge.TryGetComponent<Renderer>(out var badgeRend))
             paintRenderers.Add(badgeRend);
-        if (sportsCar != null)
+        if (supercarObj != null)
         {
-            foreach (Renderer r in sportsCar.GetComponentsInChildren<Renderer>())
-                paintRenderers.Add(r);
+            foreach (Renderer r in supercarObj.GetComponentsInChildren<Renderer>())
+            {
+                if (r.name.Contains("SupercarBody"))
+                {
+                    if (carPaintMat != null) r.sharedMaterial = carPaintMat;
+                    paintRenderers.Add(r);
+                }
+            }
         }
 
         SerializedObject raySO = new SerializedObject(raycaster);
@@ -317,6 +342,17 @@ public static class ShowroomM3Builder
 
         // Mini display pedestal under FloatingBadge paint sample sphere
         AddBox("PaintSampleStand", new Vector3(-3.8f, 0.42f, -0.8f), new Vector3(0.42f, 0.84f, 0.42f), trimMat);
+
+        // Sleek matching right-side info kiosk stand to balance the showroom symmetrically
+        AddBox("RightKiosk_Base",   new Vector3(3.8f, 0.04f, -0.8f), new Vector3(0.75f, 0.08f, 0.55f), trimMat);
+        AddBox("RightKiosk_Post",   new Vector3(3.8f, 0.52f, -0.8f), new Vector3(0.14f, 0.90f, 0.14f), trimMat);
+        GameObject rScreen = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        rScreen.name = "RightKiosk_Screen";
+        rScreen.transform.SetParent(root.transform, false);
+        rScreen.transform.localPosition = new Vector3(3.8f, 1.04f, -0.8f);
+        rScreen.transform.localRotation = Quaternion.Euler(35f, -25f, 0f);
+        rScreen.transform.localScale = new Vector3(0.78f, 0.48f, 0.04f);
+        rScreen.GetComponent<MeshRenderer>().sharedMaterial = neonCyan;
 
         // Two warm overhead studio fill point lights so walls, columns, and car look bright & crisp
         void AddFillLight(string lName, Vector3 lPos, Color lCol, float intensity, float range)

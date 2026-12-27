@@ -79,7 +79,7 @@ public class ShowroomRaycaster : MonoBehaviour
         PlayClick();
         string hitName = hit.collider.gameObject.name;
 
-        if (hitName.Contains("FloatingBadge") || hitName.Contains("SportsCar") || hitName.Contains("body") || hitName.Contains("sedan"))
+        if (hitName.Contains("FloatingBadge") || hitName.Contains("Supercar") || hitName.Contains("SportsCar") || hitName.Contains("body") || hitName.Contains("sedan"))
         {
             ToggleHologram();
             _lastInteraction = $"Raycast hit '{hitName}' -> Shader: {(_isHologram ? "Hologram" : "Blinn-Phong")}";
