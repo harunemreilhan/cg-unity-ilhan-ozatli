@@ -129,6 +129,37 @@ public static class ShowroomM3Builder
             guideObj.name = "ShowroomGuide";
             guideObj.transform.position = new Vector3(-4.8f, 0f, -3.2f);
             guideObj.transform.localScale = Vector3.one;
+
+            // Give Xbot a sleek tailored showroom concierge look (slate navy body + dark titanium joints)
+            Shader urpLitGuide = Shader.Find("Universal Render Pipeline/Lit");
+            Material guideSuitMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/GuideSuitMat.mat");
+            if (guideSuitMat == null)
+            {
+                guideSuitMat = new Material(urpLitGuide);
+                AssetDatabase.CreateAsset(guideSuitMat, "Assets/Materials/GuideSuitMat.mat");
+            }
+            guideSuitMat.SetColor("_BaseColor", new Color(0.18f, 0.24f, 0.36f, 1f));
+            guideSuitMat.SetFloat("_Metallic", 0.25f);
+            guideSuitMat.SetFloat("_Smoothness", 0.55f);
+            EditorUtility.SetDirty(guideSuitMat);
+
+            Material guideJointMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/GuideJointMat.mat");
+            if (guideJointMat == null)
+            {
+                guideJointMat = new Material(urpLitGuide);
+                AssetDatabase.CreateAsset(guideJointMat, "Assets/Materials/GuideJointMat.mat");
+            }
+            guideJointMat.SetColor("_BaseColor", new Color(0.08f, 0.10f, 0.14f, 1f));
+            guideJointMat.SetFloat("_Metallic", 0.65f);
+            guideJointMat.SetFloat("_Smoothness", 0.70f);
+            EditorUtility.SetDirty(guideJointMat);
+
+            foreach (Renderer gr in guideObj.GetComponentsInChildren<Renderer>())
+            {
+                if (gr.name.ToLower().Contains("joint")) gr.sharedMaterial = guideJointMat;
+                else gr.sharedMaterial = guideSuitMat;
+            }
+
             Animator anim = guideObj.GetComponentInChildren<Animator>();
             if (anim == null) anim = guideObj.AddComponent<Animator>();
             anim.runtimeAnimatorController = guideController;
@@ -162,9 +193,30 @@ public static class ShowroomM3Builder
             supercarObj = (GameObject)PrefabUtility.InstantiatePrefab(supercarFbx);
             supercarObj.name = "Supercar";
             supercarObj.transform.SetParent(carRoot.transform, false);
-            supercarObj.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-            supercarObj.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-            supercarObj.transform.localScale = Vector3.one * 0.92f;
+            supercarObj.transform.localPosition = Vector3.zero;
+            // Pitch -90 deg so the glTF-converted Ferrari rests upright on all 4 wheels, facing showcase angle
+            supercarObj.transform.localRotation = Quaternion.Euler(-90f, 135f, 0f);
+            supercarObj.transform.localScale = Vector3.one * 0.88f;
+
+            // Compute exact world bounds and rest the 4 tires pixel-perfectly on top of the turntable podium!
+            Bounds carBounds = new Bounds();
+            bool hasBounds = false;
+            foreach (Renderer r in supercarObj.GetComponentsInChildren<Renderer>())
+            {
+                if (!hasBounds) { carBounds = r.bounds; hasBounds = true; }
+                else carBounds.Encapsulate(r.bounds);
+            }
+            float podiumTopY = 0.25f;
+            GameObject platObj = GameObject.Find("PlatformMesh");
+            if (platObj != null && platObj.TryGetComponent<Renderer>(out var platR))
+                podiumTopY = platR.bounds.max.y;
+            if (hasBounds)
+            {
+                Vector3 p = supercarObj.transform.position;
+                p.y += (podiumTopY - carBounds.min.y);
+                supercarObj.transform.position = p;
+                Debug.Log($"Ferrari placed! size={carBounds.size} minY={carBounds.min.y:F3} -> podiumTopY={podiumTopY:F3}");
+            }
 
             var bc = supercarObj.AddComponent<BoxCollider>();
             bc.center = new Vector3(0f, 0.65f, 0f);
@@ -208,6 +260,13 @@ public static class ShowroomM3Builder
         var uiMgr = mgrObj.AddComponent<ShowroomUIManager>();
 
         Material carPaintMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/CarPaintMat.mat");
+        if (carPaintMat != null)
+        {
+            // Default metallic Rosso Corsa crimson red so both Ferrari body & paint sample sphere shine!
+            carPaintMat.SetColor("_BaseColor", new Color(0.76f, 0.05f, 0.08f, 1f));
+            carPaintMat.SetColor("_Color", new Color(0.76f, 0.05f, 0.08f, 1f));
+            EditorUtility.SetDirty(carPaintMat);
+        }
         AudioClip clickClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/ClickSFX.wav");
         TurntableController turntable = Object.FindFirstObjectByType<TurntableController>();
         ShowroomCameraController camCtrl = Object.FindFirstObjectByType<ShowroomCameraController>();
@@ -219,13 +278,45 @@ public static class ShowroomM3Builder
             paintRenderers.Add(badgeRend);
         if (supercarObj != null)
         {
+            // Assign realistic URP PBR materials to Ferrari 458 sub-parts so tires, glass, chrome, lights & interior pop
+            Shader urpLitCar = Shader.Find("Universal Render Pipeline/Lit");
+            Material MakeCarPartMat(string matName, Color col, float met, float smooth, Color? emit = null)
+            {
+                string path = $"Assets/Materials/Ferrari_{matName}.mat";
+                Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null) { m = new Material(urpLitCar); AssetDatabase.CreateAsset(m, path); }
+                m.SetColor("_BaseColor", col);
+                m.SetFloat("_Metallic", met);
+                m.SetFloat("_Smoothness", smooth);
+                if (emit.HasValue) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", emit.Value); }
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+            Material tireMat    = MakeCarPartMat("Tire",     new Color(0.06f, 0.06f, 0.07f, 1f), 0.05f, 0.22f);
+            Material rimMat     = MakeCarPartMat("Rim",      new Color(0.78f, 0.80f, 0.84f, 1f), 0.92f, 0.86f);
+            Material glassMat   = MakeCarPartMat("Glass",    new Color(0.05f, 0.08f, 0.12f, 1f), 0.15f, 0.96f);
+            Material darkMat    = MakeCarPartMat("DarkTrim", new Color(0.09f, 0.09f, 0.10f, 1f), 0.20f, 0.40f);
+            Material leatherMat = MakeCarPartMat("Leather",  new Color(0.18f, 0.13f, 0.10f, 1f), 0.05f, 0.35f);
+            Material tailMat    = MakeCarPartMat("TailRed",  new Color(0.85f, 0.04f, 0.04f, 1f), 0.10f, 0.90f, new Color(1.0f, 0.08f, 0.04f) * 2.2f);
+            Material headMat    = MakeCarPartMat("HeadLED",  new Color(0.95f, 0.98f, 1.0f, 1f),  0.10f, 0.95f, new Color(0.92f, 0.96f, 1.0f) * 2.8f);
+            Material caliperMat = MakeCarPartMat("Caliper",  new Color(0.92f, 0.72f, 0.05f, 1f), 0.45f, 0.75f);
+
             foreach (Renderer r in supercarObj.GetComponentsInChildren<Renderer>())
             {
-                if (r.name == "body" || r.name.Contains("SupercarBody"))
+                string n = r.name.ToLower();
+                if (n == "body" || n.Contains("supercarbody"))
                 {
                     if (carPaintMat != null) r.sharedMaterial = carPaintMat;
                     paintRenderers.Add(r);
                 }
+                else if (n.Contains("tire")) r.sharedMaterial = tireMat;
+                else if (n.Contains("rim") || n.Contains("wheel") || n.Contains("chrome") || n.Contains("metal") || n.Contains("nut")) r.sharedMaterial = rimMat;
+                else if (n.Contains("glass")) r.sharedMaterial = glassMat;
+                else if (n.Contains("lights_red")) r.sharedMaterial = tailMat;
+                else if (n.Contains("led") || n == "lights") r.sharedMaterial = headMat;
+                else if (n.Contains("yellow") || n.Contains("brake")) r.sharedMaterial = caliperMat;
+                else if (n.Contains("leather")) r.sharedMaterial = leatherMat;
+                else r.sharedMaterial = darkMat;
             }
         }
 
@@ -390,13 +481,13 @@ public static class ShowroomM3Builder
         }
         kioskUiMat.SetColor("_BaseColor", Color.white);
         kioskUiMat.SetTexture("_BaseMap", kioskTex);
-        kioskUiMat.SetTextureScale("_BaseMap", new Vector2(1f, -1f));
-        kioskUiMat.SetTextureOffset("_BaseMap", new Vector2(0f, 1f));
+        kioskUiMat.SetTextureScale("_BaseMap", Vector2.one);
+        kioskUiMat.SetTextureOffset("_BaseMap", Vector2.zero);
         kioskUiMat.EnableKeyword("_EMISSION");
         kioskUiMat.SetColor("_EmissionColor", Color.white * 1.15f);
         kioskUiMat.SetTexture("_EmissionMap", kioskTex);
-        kioskUiMat.SetTextureScale("_EmissionMap", new Vector2(1f, -1f));
-        kioskUiMat.SetTextureOffset("_EmissionMap", new Vector2(0f, 1f));
+        kioskUiMat.SetTextureScale("_EmissionMap", Vector2.one);
+        kioskUiMat.SetTextureOffset("_EmissionMap", Vector2.zero);
         EditorUtility.SetDirty(kioskUiMat);
 
         // Keep Role B's PodiumKiosk screen cleanly glowing cyan-blue (its Blender UV is rotated 90 deg)
@@ -415,15 +506,23 @@ public static class ShowroomM3Builder
         GameObject podiumKiosk = GameObject.Find("PodiumKiosk");
         if (podiumKiosk != null)
         {
-            Transform kScreenT = podiumKiosk.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name.ToLower().Contains("screen"));
-            if (kScreenT != null)
+            // Find the screen mesh renderer (its material is M_Kiosk_Screen or name contains screen/top)
+            Renderer screenRend = podiumKiosk.GetComponentsInChildren<Renderer>()
+                .FirstOrDefault(r => r.name.ToLower().Contains("screen") || (r.sharedMaterial != null && r.sharedMaterial.name.ToLower().Contains("screen")));
+            if (screenRend == null)
+                screenRend = podiumKiosk.GetComponentsInChildren<Renderer>().OrderByDescending(r => r.bounds.center.y).FirstOrDefault();
+
+            if (screenRend != null)
             {
+                Bounds b = screenRend.bounds;
+                Debug.Log($"PodiumKiosk screen renderer: {screenRend.name} center={b.center} size={b.size} rot={screenRend.transform.eulerAngles}");
                 GameObject lOverlay = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 lOverlay.name = "LeftKiosk_UIScreen";
                 lOverlay.transform.SetParent(root.transform, false);
-                lOverlay.transform.position = kScreenT.position + new Vector3(0f, 0.03f, -0.06f);
-                lOverlay.transform.rotation = Quaternion.Euler(25f, 0f, 0f);
-                lOverlay.transform.localScale = new Vector3(0.84f, 0.52f, 1f);
+                // Place right in front of the glowing cyan screen facing the viewer (-Z / slightly toward showroom center)
+                lOverlay.transform.position = new Vector3(b.center.x, b.center.y + 0.01f, b.min.z - 0.03f);
+                lOverlay.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+                lOverlay.transform.localScale = new Vector3(Mathf.Max(0.76f, b.size.x * 0.92f), Mathf.Max(0.48f, b.size.y * 0.90f), 1f);
                 lOverlay.GetComponent<MeshRenderer>().sharedMaterial = kioskUiMat;
             }
         }
@@ -644,5 +743,44 @@ public static class ShowroomM3Builder
             EditorApplication.Exit(1);
         }
         Debug.Log($"macOS Desktop Build SUCCEEDED! Size: {report.summary.totalSize} bytes");
+    }
+
+    [MenuItem("CarShowroom/4. Capture Verification Views")]
+    public static void CaptureVerificationViews()
+    {
+        EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        Vector3 origPos = cam.transform.position;
+        Quaternion origRot = cam.transform.rotation;
+
+        void Snap(string path, Vector3 pos, Vector3 lookAt)
+        {
+            cam.transform.position = pos;
+            cam.transform.LookAt(lookAt);
+            RenderTexture rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
+            cam.targetTexture = rt;
+            cam.Render();
+            RenderTexture.active = rt;
+            Texture2D tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            cam.targetTexture = null;
+            RenderTexture.active = null;
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(tex);
+        }
+
+        // Warm-up render so all URP textures/shaders are loaded before capturing
+        Snap("/tmp/verify_warmup.png",     new Vector3( 0.5f, 2.2f, -6.2f), new Vector3( 0.0f, 1.0f,  0.5f));
+        Snap("/tmp/verify_1_hall.png",     new Vector3( 0.5f, 2.2f, -6.2f), new Vector3( 0.0f, 1.0f,  0.5f));
+        Snap("/tmp/verify_2_closeup.png",  new Vector3(-3.2f, 1.8f, -4.8f), new Vector3(-0.6f, 0.9f, -0.2f));
+        Snap("/tmp/verify_3_exterior.png", new Vector3(11.6f, 1.85f,-1.2f), new Vector3( 0.0f, 1.2f, -1.2f));
+
+        cam.transform.position = origPos;
+        cam.transform.rotation = origRot;
+        Debug.Log("ShowroomM3Builder: Saved verification views to /tmp/verify_*.png");
     }
 }

@@ -24,8 +24,16 @@ An interactive 3D Car Showroom built with **Unity 6 (`6000.6.6f1`, URP)** and de
 
 ---
 
+## Screenshots
+
+| Main Showroom Hall & Ferrari 458 | Ferrari 458, Left Kiosk & Paint Sample | Exterior Plaza & Automatic Glass Door |
+| :---: | :---: | :---: |
+| ![Main Hall](docs/media/screenshot_1_hall.png) | ![Ferrari Closeup](docs/media/screenshot_2_ferrari_kiosk.png) | ![Exterior Entrance](docs/media/screenshot_3_exterior_door.png) |
+
+---
+
 ## Controls
-- **`W / A / S / D` + `Right-Click Drag`** — Walk and look freely around the enclosed showroom gallery
+- **`W / A / S / D` + `Arrow Keys` (or `Right-Click Drag`)** — Walk from the exterior plaza through the automatic sliding glass door and look freely around the showroom gallery
 - **`Left Click`** — `Physics.Raycast` interact (Car / Shader Sphere toggles Blinn-Phong ↔ Hologram; Podium cycles paint colors; Physics Ball applies impulse)
 - **`P`** — Toggle **Perspective ↔ Orthographic** projection at runtime
 - **`C`** — Toggle **De Casteljau Bézier** cinematic camera rail tour
