@@ -14,7 +14,6 @@
 - **Live WebGL Version:** [https://harunemreilhan.github.io/cg-unity-ilhan-ozatli/](https://harunemreilhan.github.io/cg-unity-ilhan-ozatli/)
 - **GitHub Release (`v1.0` — Desktop Build):** [https://github.com/harunemreilhan/cg-unity-ilhan-ozatli/releases/tag/v1.0](https://github.com/harunemreilhan/cg-unity-ilhan-ozatli/releases/tag/v1.0)
 - **Presentation Slides (`/docs`):** [docs/Presentation_Slides_Ilhan_Ozatli.pdf](docs/Presentation_Slides_Ilhan_Ozatli.pdf)
-- **Q&A Study Guide:** [docs/QA_Study_Guide_Final.md](docs/QA_Study_Guide_Final.md)
 - **Demo Video (2–3 min):** *(Add YouTube unlisted / Google Drive link before submitting on course page)*
 
 ---
