@@ -100,7 +100,9 @@ An interactive 3D Car Showroom built with **Unity 6 (`6000.6.6f1`, URP)** and de
 - **PBR Metal Texture (`Metal032`):** ambientCG — CC0 1.0 ([Asset](https://ambientcg.com/view?id=Metal032) · [License](https://docs.ambientcg.com/license/))
 - **PBR Tile Texture (`Tiles074`):** ambientCG — CC0 1.0 ([Asset](https://ambientcg.com/view?id=Tiles074) · [License](https://docs.ambientcg.com/license/))
 - **Panoramic HDRI Skybox (`Industrial Sunset 02`):** Sergej Majboroda via Poly Haven — CC0 1.0 ([Asset](https://polyhaven.com/a/industrial_sunset_02) · [License](https://polyhaven.com/license))
-- **Secondary Sports Car Model (`Kenney Car Kit – sedan-sports.fbx`):** Kenney — CC0 1.0 ([Asset](https://kenney.nl/assets/car-kit) · Local copy: `Assets/RoleB/Models/KenneyCar/License.txt`)
+- **Secondary Sports Car Model (`Ferrari 458 Italia` — `ferrari.glb` converted to FBX):** Three.js Examples — MIT License ([Source](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf))
+- **Rigged Humanoid Guide (`Xbot` — `Xbot.glb` converted to FBX):** Mixamo via Three.js Examples — MIT License ([Source](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf))
+- **Secondary Low-Poly Car Model (`Kenney Car Kit – sedan-sports.fbx`):** Kenney — CC0 1.0 ([Asset](https://kenney.nl/assets/car-kit) · Local copy: `Assets/RoleB/Models/KenneyCar/License.txt`)
 - **Showroom Ambient & Click Audio (`ShowroomAmbient.wav`, `ClickSFX.wav`):** Procedurally synthesized in Python by the team (CC0).
 
 ---

@@ -86,8 +86,10 @@ public static class ShowroomM3Builder
         GameObject glassPanel = GameObject.Find("GlassPanel");
         if (glassPanel != null)
         {
-            glassPanel.transform.position = new Vector3(-5.2f, 1.1f, 5.2f);
-            glassPanel.transform.rotation = Quaternion.Euler(0f, 20f, 0f);
+            // Fit Role B's transparent GlassPanel cleanly inside the back panoramic showcase window!
+            glassPanel.transform.position = new Vector3(0f, 2.8f, 7.96f);
+            glassPanel.transform.rotation = Quaternion.identity;
+            glassPanel.transform.localScale = new Vector3(8.7f, 2.95f, 0.08f);
         }
         GameObject badgeObj = GameObject.Find("FloatingBadge");
         if (badgeObj != null)
@@ -120,12 +122,13 @@ public static class ShowroomM3Builder
         GameObject existingGuide = GameObject.Find("ShowroomGuide");
         if (existingGuide != null) Object.DestroyImmediate(existingGuide);
 
-        GameObject guideFbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/ShowroomGuide.fbx");
+        GameObject guideFbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/XbotGuide.fbx");
         if (guideFbx != null)
         {
             GameObject guideObj = (GameObject)PrefabUtility.InstantiatePrefab(guideFbx);
             guideObj.name = "ShowroomGuide";
             guideObj.transform.position = new Vector3(-4.8f, 0f, -3.2f);
+            guideObj.transform.localScale = Vector3.one;
             Animator anim = guideObj.GetComponentInChildren<Animator>();
             if (anim == null) anim = guideObj.AddComponent<Animator>();
             anim.runtimeAnimatorController = guideController;
@@ -144,7 +147,7 @@ public static class ShowroomM3Builder
             patrolSO.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // 7. Replace boxy toy car with sleek Blender Supercar inside Turntable -> CarRoot
+        // 7. Place realistic Ferrari 458 inside Turntable -> CarRoot
         GameObject oldSportsCar = GameObject.Find("SportsCar");
         if (oldSportsCar != null) oldSportsCar.SetActive(false);
 
@@ -153,7 +156,7 @@ public static class ShowroomM3Builder
         if (existingSuper != null) Object.DestroyImmediate(existingSuper);
 
         GameObject supercarObj = null;
-        GameObject supercarFbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Supercar.fbx");
+        GameObject supercarFbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Ferrari458.fbx");
         if (supercarFbx != null && carRoot != null)
         {
             supercarObj = (GameObject)PrefabUtility.InstantiatePrefab(supercarFbx);
@@ -161,22 +164,22 @@ public static class ShowroomM3Builder
             supercarObj.transform.SetParent(carRoot.transform, false);
             supercarObj.transform.localPosition = new Vector3(0f, 0.02f, 0f);
             supercarObj.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-            supercarObj.transform.localScale = Vector3.one * 0.85f;
+            supercarObj.transform.localScale = Vector3.one * 0.92f;
 
             var bc = supercarObj.AddComponent<BoxCollider>();
-            bc.center = new Vector3(0f, 0.6f, 0f);
-            bc.size = new Vector3(2.0f, 1.2f, 4.3f);
+            bc.center = new Vector3(0f, 0.65f, 0f);
+            bc.size = new Vector3(2.0f, 1.25f, 4.5f);
         }
 
-        // Wire TurntableController wheelMesh to the Supercar's real front-left wheel so it spins!
+        // Wire TurntableController wheelMesh to Ferrari's real front-left wheel so it spins!
         TurntableController turnCtrlCheck = Object.FindFirstObjectByType<TurntableController>();
         if (turnCtrlCheck != null && supercarObj != null)
         {
-            Transform flTire = supercarObj.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Wheel_FL_Tire");
-            if (flTire != null)
+            Transform flWheel = supercarObj.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "wheel_fl");
+            if (flWheel != null)
             {
                 SerializedObject tSO = new SerializedObject(turnCtrlCheck);
-                tSO.FindProperty("wheelMesh").objectReferenceValue = flTire;
+                tSO.FindProperty("wheelMesh").objectReferenceValue = flWheel;
                 tSO.ApplyModifiedPropertiesWithoutUndo();
             }
         }
@@ -218,7 +221,7 @@ public static class ShowroomM3Builder
         {
             foreach (Renderer r in supercarObj.GetComponentsInChildren<Renderer>())
             {
-                if (r.name.Contains("SupercarBody"))
+                if (r.name == "body" || r.name.Contains("SupercarBody"))
                 {
                     if (carPaintMat != null) r.sharedMaterial = carPaintMat;
                     paintRenderers.Add(r);
@@ -408,6 +411,23 @@ public static class ShowroomM3Builder
             EditorUtility.SetDirty(roleBKioskMat);
         }
 
+        // Add upright digital UI screen overlay onto Role B's left PodiumKiosk so BOTH kiosks read cleanly!
+        GameObject podiumKiosk = GameObject.Find("PodiumKiosk");
+        if (podiumKiosk != null)
+        {
+            Transform kScreenT = podiumKiosk.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name.ToLower().Contains("screen"));
+            if (kScreenT != null)
+            {
+                GameObject lOverlay = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                lOverlay.name = "LeftKiosk_UIScreen";
+                lOverlay.transform.SetParent(root.transform, false);
+                lOverlay.transform.position = kScreenT.position + new Vector3(0f, 0.03f, -0.06f);
+                lOverlay.transform.rotation = Quaternion.Euler(25f, 0f, 0f);
+                lOverlay.transform.localScale = new Vector3(0.84f, 0.52f, 1f);
+                lOverlay.GetComponent<MeshRenderer>().sharedMaterial = kioskUiMat;
+            }
+        }
+
         // Sleek matching right-side info kiosk stand with upright digital display screen
         AddBox("RightKiosk_Base",   new Vector3(3.8f, 0.04f, -0.8f), new Vector3(0.75f, 0.08f, 0.55f), trimMat);
         AddBox("RightKiosk_Post",   new Vector3(3.8f, 0.52f, -0.8f), new Vector3(0.14f, 0.90f, 0.14f), trimMat);
@@ -531,7 +551,7 @@ public static class ShowroomM3Builder
 
     private static AnimatorController BuildGuideBlendTreeController()
     {
-        string fbxPath = "Assets/Models/ShowroomGuide.fbx";
+        string fbxPath = "Assets/Models/XbotGuide.fbx";
         ModelImporter importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
         if (importer != null)
         {
