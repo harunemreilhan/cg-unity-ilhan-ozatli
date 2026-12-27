@@ -64,10 +64,10 @@ public static class ShowroomM3Builder
             }
         }
 
-        // 5. Instantiate & cleanly arrange Role B M3 Prefabs (no overlaps!)
+        // 5. Instantiate & cleanly arrange Role B M3 Prefabs (door placed inside real Right Wall entrance!)
         EnsurePrefab("ShowroomLighting", "Assets/RoleB/Prefabs/ShowroomLighting.prefab", Vector3.zero, Quaternion.identity);
-        EnsurePrefab("AnimatedGlassDoor_Rig", "Assets/RoleB/Prefabs/AnimatedGlassDoor_Rig.prefab", new Vector3(5.6f, 0f, -1.2f), Quaternion.Euler(0f, 90f, 0f));
-        EnsurePrefab("PhysicsBall", "Assets/RoleB/Prefabs/PhysicsBall.prefab", new Vector3(4.3f, 0.8f, -1.2f), Quaternion.identity);
+        EnsurePrefab("AnimatedGlassDoor_Rig", "Assets/RoleB/Prefabs/AnimatedGlassDoor_Rig.prefab", new Vector3(7.82f, 0f, -1.2f), Quaternion.Euler(0f, 90f, 0f));
+        EnsurePrefab("PhysicsBall", "Assets/RoleB/Prefabs/PhysicsBall.prefab", new Vector3(6.4f, 0.7f, -1.2f), Quaternion.identity);
         EnsurePrefab("StageDustParticles", "Assets/RoleB/Prefabs/StageDustParticles.prefab", new Vector3(0f, 0.25f, 0f), Quaternion.identity);
 
         // Cleanly arrange existing showroom objects for balanced composition
@@ -302,9 +302,18 @@ public static class ShowroomM3Builder
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
         }
 
-        // Modern 16m x 16m x 5.2m gallery hall (with open upper panoramic glass window on back wall so sunset HDRI skybox shines in!)
+        // Modern 16m x 16m x 5.2m gallery hall
         AddBox("Wall_Left",        new Vector3(-8.0f, 2.6f, 0f),    new Vector3(0.3f, 5.2f, 16.2f), wallMat);
-        AddBox("Wall_Right",       new Vector3( 8.0f, 2.6f, 0f),    new Vector3(0.3f, 5.2f, 16.2f), wallMat);
+        // Right wall split around z = -1.2 to form a real 2.6m wide x 2.8m tall sliding glass entrance doorway!
+        AddBox("Wall_Right_Front", new Vector3( 8.0f, 2.6f, -5.3f), new Vector3(0.3f, 5.2f, 5.6f),  wallMat);
+        AddBox("Wall_Right_Back",  new Vector3( 8.0f, 2.6f,  4.1f), new Vector3(0.3f, 5.2f, 8.0f),  wallMat);
+        AddBox("Wall_Right_Header",new Vector3( 8.0f, 4.0f, -1.2f), new Vector3(0.3f, 2.4f, 2.6f),  wallMat);
+        // Metallic sliding door frame + overhead track rail + glowing cyan entrance sensor bar
+        AddBox("DoorFrame_PostF",  new Vector3( 7.85f, 1.4f, -2.55f), new Vector3(0.28f, 2.85f, 0.14f), trimMat);
+        AddBox("DoorFrame_PostB",  new Vector3( 7.85f, 1.4f,  0.15f), new Vector3(0.28f, 2.85f, 0.14f), trimMat);
+        AddBox("DoorFrame_Rail",   new Vector3( 7.82f, 2.86f, -1.2f), new Vector3(0.32f, 0.16f, 3.4f),  trimMat);
+        AddBox("DoorSensor_LED",   new Vector3( 7.66f, 2.86f, -1.2f), new Vector3(0.05f, 0.06f, 2.4f),  neonCyan);
+
         AddBox("Wall_Front",       new Vector3( 0f,   2.6f, -8.0f), new Vector3(16.2f, 5.2f, 0.3f), wallMat);
         // Back wall: lower plinth + left/right piers leaving a panoramic sunset showcase window in the middle
         AddBox("Wall_Back_Lower",  new Vector3( 0f,   0.7f,  8.0f), new Vector3(16.2f, 1.4f, 0.3f), wallMat);
@@ -343,16 +352,51 @@ public static class ShowroomM3Builder
         // Mini display pedestal under FloatingBadge paint sample sphere
         AddBox("PaintSampleStand", new Vector3(-3.8f, 0.42f, -0.8f), new Vector3(0.42f, 0.84f, 0.42f), trimMat);
 
-        // Sleek matching right-side info kiosk stand to balance the showroom symmetrically
+        // Create crisp textured digital UI material for both Kiosk screens
+        Texture2D kioskTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/KioskUI.png");
+        Material kioskUiMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/KioskScreenUIMat.mat");
+        if (kioskUiMat == null)
+        {
+            kioskUiMat = new Material(urpLit);
+            AssetDatabase.CreateAsset(kioskUiMat, "Assets/Materials/KioskScreenUIMat.mat");
+        }
+        kioskUiMat.SetColor("_BaseColor", Color.white);
+        kioskUiMat.SetTexture("_BaseMap", kioskTex);
+        kioskUiMat.EnableKeyword("_EMISSION");
+        kioskUiMat.SetColor("_EmissionColor", Color.white * 1.15f);
+        kioskUiMat.SetTexture("_EmissionMap", kioskTex);
+        EditorUtility.SetDirty(kioskUiMat);
+
+        // Apply digital UI texture to Role B's PodiumKiosk screen material too!
+        Material roleBKioskMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/RoleB/Materials/M_Kiosk_Screen.mat");
+        if (roleBKioskMat != null && kioskTex != null)
+        {
+            roleBKioskMat.SetColor("_BaseColor", Color.white);
+            roleBKioskMat.SetTexture("_BaseMap", kioskTex);
+            roleBKioskMat.EnableKeyword("_EMISSION");
+            roleBKioskMat.SetColor("_EmissionColor", Color.white * 1.15f);
+            roleBKioskMat.SetTexture("_EmissionMap", kioskTex);
+            EditorUtility.SetDirty(roleBKioskMat);
+        }
+
+        // Sleek matching right-side info kiosk stand with crisp digital display screen
         AddBox("RightKiosk_Base",   new Vector3(3.8f, 0.04f, -0.8f), new Vector3(0.75f, 0.08f, 0.55f), trimMat);
         AddBox("RightKiosk_Post",   new Vector3(3.8f, 0.52f, -0.8f), new Vector3(0.14f, 0.90f, 0.14f), trimMat);
-        GameObject rScreen = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        GameObject rFrame = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        rFrame.name = "RightKiosk_Frame";
+        rFrame.transform.SetParent(root.transform, false);
+        rFrame.transform.localPosition = new Vector3(3.8f, 1.04f, -0.8f);
+        rFrame.transform.localRotation = Quaternion.Euler(35f, -25f, 0f);
+        rFrame.transform.localScale = new Vector3(0.86f, 0.54f, 0.045f);
+        rFrame.GetComponent<MeshRenderer>().sharedMaterial = trimMat;
+
+        GameObject rScreen = GameObject.CreatePrimitive(PrimitiveType.Quad);
         rScreen.name = "RightKiosk_Screen";
-        rScreen.transform.SetParent(root.transform, false);
-        rScreen.transform.localPosition = new Vector3(3.8f, 1.04f, -0.8f);
-        rScreen.transform.localRotation = Quaternion.Euler(35f, -25f, 0f);
-        rScreen.transform.localScale = new Vector3(0.78f, 0.48f, 0.04f);
-        rScreen.GetComponent<MeshRenderer>().sharedMaterial = neonCyan;
+        rScreen.transform.SetParent(rFrame.transform, false);
+        rScreen.transform.localPosition = new Vector3(0f, 0f, -0.55f);
+        rScreen.transform.localRotation = Quaternion.identity;
+        rScreen.transform.localScale = new Vector3(0.92f, 0.90f, 1f);
+        rScreen.GetComponent<MeshRenderer>().sharedMaterial = kioskUiMat;
 
         // Two warm overhead studio fill point lights so walls, columns, and car look bright & crisp
         void AddFillLight(string lName, Vector3 lPos, Color lCol, float intensity, float range)
