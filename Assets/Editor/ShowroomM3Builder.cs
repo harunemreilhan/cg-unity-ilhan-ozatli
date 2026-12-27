@@ -64,11 +64,41 @@ public static class ShowroomM3Builder
             }
         }
 
-        // 5. Instantiate Role B M3 Prefabs (idempotent)
+        // 5. Instantiate & cleanly arrange Role B M3 Prefabs (no overlaps!)
         EnsurePrefab("ShowroomLighting", "Assets/RoleB/Prefabs/ShowroomLighting.prefab", Vector3.zero, Quaternion.identity);
-        EnsurePrefab("AnimatedGlassDoor_Rig", "Assets/RoleB/Prefabs/AnimatedGlassDoor_Rig.prefab", new Vector3(0f, 0f, -3.4f), Quaternion.identity);
-        EnsurePrefab("PhysicsBall", "Assets/RoleB/Prefabs/PhysicsBall.prefab", new Vector3(0.4f, 1.2f, -1.5f), Quaternion.identity);
-        EnsurePrefab("StageDustParticles", "Assets/RoleB/Prefabs/StageDustParticles.prefab", new Vector3(0f, 0.2f, 0f), Quaternion.identity);
+        EnsurePrefab("AnimatedGlassDoor_Rig", "Assets/RoleB/Prefabs/AnimatedGlassDoor_Rig.prefab", new Vector3(5.6f, 0f, -1.2f), Quaternion.Euler(0f, 90f, 0f));
+        EnsurePrefab("PhysicsBall", "Assets/RoleB/Prefabs/PhysicsBall.prefab", new Vector3(4.3f, 0.8f, -1.2f), Quaternion.identity);
+        EnsurePrefab("StageDustParticles", "Assets/RoleB/Prefabs/StageDustParticles.prefab", new Vector3(0f, 0.25f, 0f), Quaternion.identity);
+
+        // Cleanly arrange existing showroom objects for balanced composition
+        GameObject floorObj = GameObject.Find("ShowroomFloor");
+        if (floorObj != null)
+        {
+            floorObj.transform.position = new Vector3(0f, -0.01f, 0f);
+            floorObj.transform.localScale = new Vector3(1.8f, 1f, 1.8f); // spans full 16x16m hall with zero grass gaps
+        }
+        GameObject animDisplay = GameObject.Find("AnimatedUV_Display");
+        if (animDisplay != null)
+        {
+            animDisplay.transform.position = new Vector3(4.4f, 1.65f, 7.65f);
+            animDisplay.transform.localScale = new Vector3(2.2f, 1.4f, 1f);
+        }
+        GameObject glassPanel = GameObject.Find("GlassPanel");
+        if (glassPanel != null)
+        {
+            glassPanel.transform.position = new Vector3(-5.2f, 1.1f, 5.2f);
+            glassPanel.transform.rotation = Quaternion.Euler(0f, 20f, 0f);
+        }
+        GameObject badgeObj = GameObject.Find("FloatingBadge");
+        if (badgeObj != null)
+        {
+            badgeObj.transform.position = new Vector3(-3.8f, 1.35f, -0.8f);
+            badgeObj.transform.localScale = new Vector3(0.55f, 0.55f, 0.55f);
+        }
+        if (mainCam != null)
+        {
+            mainCam.transform.position = new Vector3(0f, 2.35f, -6.4f);
+        }
 
         // 6. Instantiate Rigged ShowroomGuide + Animator Blend Tree + Patrol
         GameObject existingGuide = GameObject.Find("ShowroomGuide");
@@ -79,7 +109,7 @@ public static class ShowroomM3Builder
         {
             GameObject guideObj = (GameObject)PrefabUtility.InstantiatePrefab(guideFbx);
             guideObj.name = "ShowroomGuide";
-            guideObj.transform.position = new Vector3(-3.2f, 0f, -1.8f);
+            guideObj.transform.position = new Vector3(-4.8f, 0f, -3.2f);
             Animator anim = guideObj.GetComponentInChildren<Animator>();
             if (anim == null) anim = guideObj.AddComponent<Animator>();
             anim.runtimeAnimatorController = guideController;
@@ -143,10 +173,7 @@ public static class ShowroomM3Builder
         if (sportsCar != null)
         {
             foreach (Renderer r in sportsCar.GetComponentsInChildren<Renderer>())
-                if (r.name.ToLower().Contains("body"))
-                    paintRenderers.Add(r);
-            if (paintRenderers.Count == 1)
-                paintRenderers.AddRange(sportsCar.GetComponentsInChildren<Renderer>().Take(1));
+                paintRenderers.Add(r);
         }
 
         SerializedObject raySO = new SerializedObject(raycaster);
@@ -196,11 +223,12 @@ public static class ShowroomM3Builder
         if (wallMat == null)
         {
             wallMat = new Material(urpLit);
-            wallMat.SetColor("_BaseColor", new Color(0.09f, 0.11f, 0.15f, 1f));
-            wallMat.SetFloat("_Metallic", 0.15f);
-            wallMat.SetFloat("_Smoothness", 0.35f);
             AssetDatabase.CreateAsset(wallMat, "Assets/Materials/ShowroomWallMat.mat");
         }
+        wallMat.SetColor("_BaseColor", new Color(0.24f, 0.27f, 0.33f, 1f));
+        wallMat.SetFloat("_Metallic", 0.12f);
+        wallMat.SetFloat("_Smoothness", 0.35f);
+        EditorUtility.SetDirty(wallMat);
 
         Material trimMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ShowroomTrimMat.mat");
         if (trimMat == null)
@@ -287,12 +315,37 @@ public static class ShowroomM3Builder
         ring.GetComponent<MeshRenderer>().sharedMaterial = neonCyan;
         Object.DestroyImmediate(ring.GetComponent<Collider>());
 
+        // Mini display pedestal under FloatingBadge paint sample sphere
+        AddBox("PaintSampleStand", new Vector3(-3.8f, 0.42f, -0.8f), new Vector3(0.42f, 0.84f, 0.42f), trimMat);
+
+        // Two warm overhead studio fill point lights so walls, columns, and car look bright & crisp
+        void AddFillLight(string lName, Vector3 lPos, Color lCol, float intensity, float range)
+        {
+            GameObject lObj = new GameObject(lName);
+            lObj.transform.SetParent(root.transform, false);
+            lObj.transform.localPosition = lPos;
+            Light l = lObj.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = lCol;
+            l.intensity = intensity;
+            l.range = range;
+            l.shadows = LightShadows.None;
+        }
+        AddFillLight("StudioFill_Left",  new Vector3(-4.2f, 4.3f, -2.5f), new Color(0.95f, 0.97f, 1.0f), 14f, 18f);
+        AddFillLight("StudioFill_Right", new Vector3( 4.2f, 4.3f, -2.5f), new Color(1.0f, 0.96f, 0.90f), 14f, 18f);
+
         AssetDatabase.SaveAssets();
     }
 
     private static void EnsurePrefab(string objName, string prefabPath, Vector3 pos, Quaternion rot)
     {
-        if (GameObject.Find(objName) != null) return;
+        GameObject existing = GameObject.Find(objName);
+        if (existing != null)
+        {
+            existing.transform.position = pos;
+            existing.transform.rotation = rot;
+            return;
+        }
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
         if (prefab == null)
         {

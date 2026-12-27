@@ -9,10 +9,10 @@ public class ShowroomGuidePatrol : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private Vector3[] waypoints = new Vector3[]
     {
-        new Vector3(-3.2f, 0f, -1.8f),
-        new Vector3(-3.2f, 0f,  1.6f),
-        new Vector3( 3.2f, 0f,  1.6f),
-        new Vector3( 3.2f, 0f, -1.8f)
+        new Vector3(-4.8f, 0f, -3.2f),
+        new Vector3(-4.8f, 0f,  3.6f),
+        new Vector3( 4.2f, 0f,  3.6f),
+        new Vector3( 4.2f, 0f, -3.2f)
     };
     [SerializeField] private float walkSpeed = 1.4f;
     [SerializeField] private float runSpeed = 2.8f;

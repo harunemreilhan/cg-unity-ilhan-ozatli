@@ -165,7 +165,7 @@ public class ShowroomUIManager : MonoBehaviour
 
         GUILayout.Label("CONTROLS & INTERACTIONS:", _bodyStyle);
         GUILayout.Label(
-            "• [W/A/S/D] + [Right-Click Drag] — Walk & look freely around the showroom\n" +
+            "• [W/A/S/D] + [Arrow Keys] — Walk & look freely around the showroom (Mac friendly)\n" +
             "• [P] — Toggle Perspective / Orthographic Projection\n" +
             "• [C] — Toggle De Casteljau Bezier Camera Tour\n" +
             "• [Left Click] — Raycast pick Car / Shader Sphere / Kiosk / Physics Ball\n" +
