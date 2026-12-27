@@ -226,17 +226,14 @@ public static class ShowroomM3Builder
             bc.size = new Vector3(2.0f, 1.25f, 4.5f);
         }
 
-        // Wire TurntableController wheelMesh to Ferrari's real front-left wheel so it spins!
+        // Keep all 4 Ferrari wheels firmly seated in their wheel arches (Turntable + FloatingBadge already demonstrate Quaternion rotation)
         TurntableController turnCtrlCheck = Object.FindFirstObjectByType<TurntableController>();
-        if (turnCtrlCheck != null && supercarObj != null)
+        if (turnCtrlCheck != null)
         {
-            Transform flWheel = supercarObj.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "wheel_fl");
-            if (flWheel != null)
-            {
-                SerializedObject tSO = new SerializedObject(turnCtrlCheck);
-                tSO.FindProperty("wheelMesh").objectReferenceValue = flWheel;
-                tSO.ApplyModifiedPropertiesWithoutUndo();
-            }
+            SerializedObject tSO = new SerializedObject(turnCtrlCheck);
+            tSO.FindProperty("wheelHub").objectReferenceValue = null;
+            tSO.FindProperty("wheelMesh").objectReferenceValue = null;
+            tSO.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // 8. Setup ShowroomAudio
@@ -726,6 +723,13 @@ public static class ShowroomM3Builder
             for (int i = 0; i < clips.Length; i++)
             {
                 clips[i].loopTime = true;
+                clips[i].lockRootRotation = true;
+                clips[i].lockRootHeightY = true;
+                clips[i].lockRootPositionXZ = true;
+                clips[i].keepOriginalOrientation = false;
+                clips[i].keepOriginalPositionY = false;
+                clips[i].keepOriginalPositionXZ = true;
+                clips[i].heightFromFeet = true;
             }
             importer.clipAnimations = clips;
             importer.SaveAndReimport();
@@ -846,6 +850,20 @@ public static class ShowroomM3Builder
         Snap("/tmp/verify_1_hall.png",     new Vector3( 0.5f, 2.2f, -6.2f), new Vector3( 0.0f, 1.0f,  0.5f));
         Snap("/tmp/verify_2_closeup.png",  new Vector3(-3.2f, 1.8f, -4.8f), new Vector3(-0.6f, 0.9f, -0.2f));
         Snap("/tmp/verify_3_exterior.png", new Vector3(11.6f, 1.85f,-1.2f), new Vector3( 0.0f, 1.2f, -1.2f));
+
+        // Sample Xbot mid-walk animation to visually verify upright posture + leg stride!
+        GameObject guide = GameObject.Find("ShowroomGuide");
+        if (guide != null)
+        {
+            Animator gAnim = guide.GetComponentInChildren<Animator>();
+            if (gAnim != null)
+            {
+                gAnim.SetFloat("Speed", 0.5f);
+                gAnim.Update(0.35f);
+            }
+            Vector3 gp = guide.transform.position;
+            Snap("/tmp/verify_4_xbot_walk.png", gp + new Vector3(2.4f, 1.3f, -2.2f), gp + new Vector3(0f, 0.9f, 0f));
+        }
 
         cam.transform.position = origPos;
         cam.transform.rotation = origRot;
