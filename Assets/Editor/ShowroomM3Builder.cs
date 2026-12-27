@@ -448,6 +448,9 @@ public static class ShowroomM3Builder
         GameObject doorRig = GameObject.Find("AnimatedGlassDoor_Rig");
         if (doorRig != null)
         {
+            if (PrefabUtility.IsPartOfPrefabInstance(doorRig))
+                PrefabUtility.UnpackPrefabInstance(doorRig, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+
             Transform doorPanel = doorRig.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "DoorPanel");
             if (doorPanel != null)
             {
@@ -714,9 +717,10 @@ public static class ShowroomM3Builder
         ModelImporter importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
         if (importer != null)
         {
-            // CRITICAL: Create a Generic Avatar from the FBX skeleton so Animator actually plays walk/run/idle bones!
-            importer.animationType = ModelImporterAnimationType.Generic;
+            // Use Humanoid + OptimizeGameObjects to flatten 65 Mixamo bones (prevents Firefox/Zen WebGL WASM stack overflow!)
+            importer.animationType = ModelImporterAnimationType.Human;
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.optimizeGameObjects = true;
             importer.importAnimation = true;
             var clips = importer.defaultClipAnimations;
             for (int i = 0; i < clips.Length; i++)
