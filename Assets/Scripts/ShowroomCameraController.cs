@@ -60,7 +60,16 @@ public class ShowroomCameraController : MonoBehaviour
             if (Keyboard.current.cKey.wasPressedThisFrame)
             {
                 followRail = !followRail;
-                if (followRail) freeWalkActive = false;
+                freeWalkActive = !followRail;
+                if (freeWalkActive)
+                {
+                    Vector3 pos = transform.position;
+                    pos.y = 1.85f;
+                    transform.position = pos;
+                    Vector3 euler = transform.eulerAngles;
+                    yaw = euler.y;
+                    pitch = Mathf.Clamp(euler.x > 180f ? euler.x - 360f : euler.x, -30f, 30f);
+                }
             }
 
             // [W/A/S/D] Free walk movement inside showroom bounds
@@ -78,7 +87,7 @@ public class ShowroomCameraController : MonoBehaviour
                 Vector3 nextPos = transform.position + move.normalized * (walkSpeed * dt);
                 nextPos.x = Mathf.Clamp(nextPos.x, -7.2f, 17.5f);
                 nextPos.z = Mathf.Clamp(nextPos.z, -7.2f, 7.2f);
-                nextPos.y = Mathf.Clamp(nextPos.y, minY, maxY);
+                nextPos.y = Mathf.Lerp(transform.position.y, 1.85f, dt * 6f);
                 transform.position = nextPos;
             }
 

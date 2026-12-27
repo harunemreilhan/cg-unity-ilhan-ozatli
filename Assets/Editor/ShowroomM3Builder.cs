@@ -163,7 +163,10 @@ public static class ShowroomM3Builder
             Animator anim = guideObj.GetComponentInChildren<Animator>();
             if (anim == null) anim = guideObj.AddComponent<Animator>();
             anim.runtimeAnimatorController = guideController;
+            Avatar guideAvatar = AssetDatabase.LoadAllAssetsAtPath("Assets/Models/XbotGuide.fbx").OfType<Avatar>().FirstOrDefault();
+            if (guideAvatar != null) anim.avatar = guideAvatar;
             anim.applyRootMotion = false;
+            Debug.Log($"ShowroomGuide Animator wired! avatar={(anim.avatar != null ? anim.avatar.name : "NULL")} valid={(anim.avatar != null && anim.avatar.isValid)}");
 
             var patrol = guideObj.AddComponent<ShowroomGuidePatrol>();
             var rb = guideObj.AddComponent<Rigidbody>();
@@ -441,6 +444,63 @@ public static class ShowroomM3Builder
         AddBox("Wall_Back_PierR",  new Vector3( 6.2f, 2.6f,  8.0f), new Vector3(3.8f,  5.2f, 0.35f), wallMat);
         AddBox("Ceiling_Main",     new Vector3( 0f,   5.2f,  0f),   new Vector3(16.4f, 0.25f, 16.4f), wallMat);
 
+        // Enhance AnimatedGlassDoor_Rig's DoorPanel with a real aluminum perimeter frame, chrome handles & frosted band
+        GameObject doorRig = GameObject.Find("AnimatedGlassDoor_Rig");
+        if (doorRig != null)
+        {
+            Transform doorPanel = doorRig.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "DoorPanel");
+            if (doorPanel != null)
+            {
+                // Size DoorPanel to cleanly fill the 2.5m x 2.7m entrance opening
+                doorPanel.localPosition = new Vector3(0f, 1.35f, 0f);
+                doorPanel.localScale = new Vector3(2.55f, 2.70f, 0.05f);
+
+                // Clean previous custom frame children if re-running
+                for (int i = doorPanel.childCount - 1; i >= 0; i--)
+                {
+                    if (doorPanel.GetChild(i).name.StartsWith("DoorLeaf_"))
+                        Object.DestroyImmediate(doorPanel.GetChild(i).gameObject);
+                }
+
+                Material chromeMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/DoorChromeMat.mat");
+                if (chromeMat == null)
+                {
+                    chromeMat = new Material(urpLit);
+                    AssetDatabase.CreateAsset(chromeMat, "Assets/Materials/DoorChromeMat.mat");
+                }
+                chromeMat.SetColor("_BaseColor", new Color(0.84f, 0.87f, 0.90f, 1f));
+                chromeMat.SetFloat("_Metallic", 0.95f);
+                chromeMat.SetFloat("_Smoothness", 0.88f);
+                EditorUtility.SetDirty(chromeMat);
+
+                void AddDoorPart(string pName, Vector3 lPos, Vector3 lScale, Material mat)
+                {
+                    GameObject p = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    p.name = pName;
+                    p.transform.SetParent(doorPanel, false);
+                    p.transform.localPosition = lPos;
+                    p.transform.localScale = lScale;
+                    p.GetComponent<MeshRenderer>().sharedMaterial = mat;
+                    Object.DestroyImmediate(p.GetComponent<Collider>());
+                }
+
+                // Brushed dark-aluminum perimeter stiles & rails (in DoorPanel's normalized local space -0.5..0.5)
+                AddDoorPart("DoorLeaf_StileL",   new Vector3(-0.485f,  0.00f, 0f), new Vector3(0.035f, 1.00f, 1.4f), trimMat);
+                AddDoorPart("DoorLeaf_StileR",   new Vector3( 0.485f,  0.00f, 0f), new Vector3(0.035f, 1.00f, 1.4f), trimMat);
+                AddDoorPart("DoorLeaf_RailTop",  new Vector3( 0.00f,  0.482f, 0f), new Vector3(1.00f, 0.038f, 1.4f), trimMat);
+                AddDoorPart("DoorLeaf_RailBot",  new Vector3( 0.00f, -0.475f, 0f), new Vector3(1.00f, 0.055f, 1.4f), trimMat);
+                // Center horizontal mid-rail (signature luxury showroom sliding door look)
+                AddDoorPart("DoorLeaf_MidBar",   new Vector3( 0.00f, -0.04f,  0f), new Vector3(0.96f, 0.022f, 1.3f), trimMat);
+                // Brushed chrome vertical push/pull door handles on BOTH front & back faces
+                AddDoorPart("DoorLeaf_HandleF",  new Vector3(-0.34f, -0.02f,  1.25f), new Vector3(0.018f, 0.28f, 0.85f), chromeMat);
+                AddDoorPart("DoorLeaf_HandleB",  new Vector3(-0.34f, -0.02f, -1.25f), new Vector3(0.018f, 0.28f, 0.85f), chromeMat);
+                AddDoorPart("DoorLeaf_MountFT",  new Vector3(-0.34f,  0.10f,  0.75f), new Vector3(0.016f, 0.016f, 1.2f), chromeMat);
+                AddDoorPart("DoorLeaf_MountFB",  new Vector3(-0.34f, -0.14f,  0.75f), new Vector3(0.016f, 0.016f, 1.2f), chromeMat);
+                AddDoorPart("DoorLeaf_MountBT",  new Vector3(-0.34f,  0.10f, -0.75f), new Vector3(0.016f, 0.016f, 1.2f), chromeMat);
+                AddDoorPart("DoorLeaf_MountBB",  new Vector3(-0.34f, -0.14f, -0.75f), new Vector3(0.016f, 0.016f, 1.2f), chromeMat);
+            }
+        }
+
         // Sleek architectural columns & vertical neon accent strips
         float[] colX = { -7.75f, 7.75f };
         float[] colZ = { -4.5f, 0f, 4.5f };
@@ -654,6 +714,10 @@ public static class ShowroomM3Builder
         ModelImporter importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
         if (importer != null)
         {
+            // CRITICAL: Create a Generic Avatar from the FBX skeleton so Animator actually plays walk/run/idle bones!
+            importer.animationType = ModelImporterAnimationType.Generic;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.importAnimation = true;
             var clips = importer.defaultClipAnimations;
             for (int i = 0; i < clips.Length; i++)
             {

@@ -37,7 +37,7 @@ public class TurntableController : MonoBehaviour
 
         if (wheelMesh != null)
         {
-            wheelMesh.localRotation *= Quaternion.AngleAxis(90f * dt, Vector3.up);
+            wheelMesh.localRotation *= Quaternion.AngleAxis(90f * dt, Vector3.right);
         }
 
         if (floatingBadge != null)
