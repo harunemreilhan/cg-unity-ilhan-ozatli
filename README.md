@@ -25,6 +25,7 @@ An interactive 3D Car Showroom built with **Unity 6 (`6000.6.6f1`, URP)** and de
 ---
 
 ## Controls
+- **`W / A / S / D` + `Right-Click Drag`** — Walk and look freely around the enclosed showroom gallery
 - **`Left Click`** — `Physics.Raycast` interact (Car / Shader Sphere toggles Blinn-Phong ↔ Hologram; Podium cycles paint colors; Physics Ball applies impulse)
 - **`P`** — Toggle **Perspective ↔ Orthographic** projection at runtime
 - **`C`** — Toggle **De Casteljau Bézier** cinematic camera rail tour

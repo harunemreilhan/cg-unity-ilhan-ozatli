@@ -168,6 +168,9 @@ public static class ShowroomM3Builder
         uiSO.FindProperty("postProcessVolume").objectReferenceValue = globalVol;
         uiSO.ApplyModifiedPropertiesWithoutUndo();
 
+        // 9.5 Build Modern Enclosed Showroom Gallery Hall (walls, ceiling, neon LED strips, columns)
+        BuildShowroomArchitecture();
+
         // 10. Register Showroom.unity in Build Settings and save
         EditorBuildSettings.scenes = new[]
         {
@@ -178,6 +181,113 @@ public static class ShowroomM3Builder
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
         Debug.Log("ShowroomM3Builder: IntegrateAllM3 completed successfully!");
+    }
+
+    private static void BuildShowroomArchitecture()
+    {
+        GameObject existing = GameObject.Find("ShowroomArchitecture");
+        if (existing != null) Object.DestroyImmediate(existing);
+
+        GameObject root = new GameObject("ShowroomArchitecture");
+
+        // Create sleek dark architectural wall/ceiling material & glowing cyan/white LED material
+        Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+        Material wallMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ShowroomWallMat.mat");
+        if (wallMat == null)
+        {
+            wallMat = new Material(urpLit);
+            wallMat.SetColor("_BaseColor", new Color(0.09f, 0.11f, 0.15f, 1f));
+            wallMat.SetFloat("_Metallic", 0.15f);
+            wallMat.SetFloat("_Smoothness", 0.35f);
+            AssetDatabase.CreateAsset(wallMat, "Assets/Materials/ShowroomWallMat.mat");
+        }
+
+        Material trimMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ShowroomTrimMat.mat");
+        if (trimMat == null)
+        {
+            trimMat = new Material(urpLit);
+            trimMat.SetColor("_BaseColor", new Color(0.16f, 0.20f, 0.27f, 1f));
+            trimMat.SetFloat("_Metallic", 0.65f);
+            trimMat.SetFloat("_Smoothness", 0.75f);
+            AssetDatabase.CreateAsset(trimMat, "Assets/Materials/ShowroomTrimMat.mat");
+        }
+
+        Material neonCyan = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/NeonCyanLED.mat");
+        if (neonCyan == null)
+        {
+            neonCyan = new Material(urpLit);
+            neonCyan.SetColor("_BaseColor", new Color(0.2f, 0.9f, 1f, 1f));
+            neonCyan.EnableKeyword("_EMISSION");
+            neonCyan.SetColor("_EmissionColor", new Color(0.15f, 0.85f, 1.0f) * 2.6f);
+            AssetDatabase.CreateAsset(neonCyan, "Assets/Materials/NeonCyanLED.mat");
+        }
+
+        Material ceilingLed = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/CeilingWhiteLED.mat");
+        if (ceilingLed == null)
+        {
+            ceilingLed = new Material(urpLit);
+            ceilingLed.SetColor("_BaseColor", Color.white);
+            ceilingLed.EnableKeyword("_EMISSION");
+            ceilingLed.SetColor("_EmissionColor", new Color(0.92f, 0.96f, 1.0f) * 2.2f);
+            AssetDatabase.CreateAsset(ceilingLed, "Assets/Materials/CeilingWhiteLED.mat");
+        }
+
+        // Apply glowing cyan LED material to the procedural Bezier CeilingLEDTube
+        GameObject procTube = GameObject.Find("CeilingLEDTube");
+        if (procTube != null && procTube.TryGetComponent<MeshRenderer>(out var tubeRend))
+            tubeRend.sharedMaterial = neonCyan;
+
+        // Helper to spawn static showroom blocks
+        void AddBox(string name, Vector3 pos, Vector3 scale, Material mat)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(root.transform, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = scale;
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+        }
+
+        // Modern 16m x 16m x 5.2m gallery hall (with open upper panoramic glass window on back wall so sunset HDRI skybox shines in!)
+        AddBox("Wall_Left",        new Vector3(-8.0f, 2.6f, 0f),    new Vector3(0.3f, 5.2f, 16.2f), wallMat);
+        AddBox("Wall_Right",       new Vector3( 8.0f, 2.6f, 0f),    new Vector3(0.3f, 5.2f, 16.2f), wallMat);
+        AddBox("Wall_Front",       new Vector3( 0f,   2.6f, -8.0f), new Vector3(16.2f, 5.2f, 0.3f), wallMat);
+        // Back wall: lower plinth + left/right piers leaving a panoramic sunset showcase window in the middle
+        AddBox("Wall_Back_Lower",  new Vector3( 0f,   0.7f,  8.0f), new Vector3(16.2f, 1.4f, 0.3f), wallMat);
+        AddBox("Wall_Back_Upper",  new Vector3( 0f,   4.7f,  8.0f), new Vector3(16.2f, 1.0f, 0.3f), wallMat);
+        AddBox("Wall_Back_PierL",  new Vector3(-6.2f, 2.6f,  8.0f), new Vector3(3.8f,  5.2f, 0.35f), wallMat);
+        AddBox("Wall_Back_PierR",  new Vector3( 6.2f, 2.6f,  8.0f), new Vector3(3.8f,  5.2f, 0.35f), wallMat);
+        AddBox("Ceiling_Main",     new Vector3( 0f,   5.2f,  0f),   new Vector3(16.4f, 0.25f, 16.4f), wallMat);
+
+        // Sleek architectural columns & vertical neon accent strips
+        float[] colX = { -7.75f, 7.75f };
+        float[] colZ = { -4.5f, 0f, 4.5f };
+        foreach (float x in colX)
+        {
+            foreach (float z in colZ)
+            {
+                AddBox($"Column_{x}_{z}", new Vector3(x, 2.6f, z), new Vector3(0.35f, 5.2f, 0.45f), trimMat);
+                float insetX = x > 0 ? x - 0.19f : x + 0.19f;
+                AddBox($"ColumnLED_{x}_{z}", new Vector3(insetX, 2.6f, z), new Vector3(0.04f, 4.6f, 0.06f), neonCyan);
+            }
+        }
+
+        // Overhead recessed white LED studio light bars
+        AddBox("CeilingLED_Bar_L", new Vector3(-3.2f, 5.05f, 0f), new Vector3(0.28f, 0.06f, 11.5f), ceilingLed);
+        AddBox("CeilingLED_Bar_C", new Vector3( 0.0f, 5.05f, 0f), new Vector3(0.28f, 0.06f, 11.5f), ceilingLed);
+        AddBox("CeilingLED_Bar_R", new Vector3( 3.2f, 5.05f, 0f), new Vector3(0.28f, 0.06f, 11.5f), ceilingLed);
+
+        // Glowing cyan accent ring around the central podium base
+        GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        ring.name = "PodiumNeonRing";
+        ring.transform.SetParent(root.transform, false);
+        ring.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+        ring.transform.localScale = new Vector3(4.35f, 0.025f, 4.35f);
+        ring.GetComponent<MeshRenderer>().sharedMaterial = neonCyan;
+        Object.DestroyImmediate(ring.GetComponent<Collider>());
+
+        AssetDatabase.SaveAssets();
     }
 
     private static void EnsurePrefab(string objName, string prefabPath, Vector3 pos, Quaternion rot)
@@ -247,7 +357,9 @@ public static class ShowroomM3Builder
         PlayerSettings.WebGL.dataCaching = true;
 
         string outDir = "docs";
-        if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
+        if (Directory.Exists(Path.Combine(outDir, "Build"))) Directory.Delete(Path.Combine(outDir, "Build"), true);
+        if (Directory.Exists(Path.Combine(outDir, "TemplateData"))) Directory.Delete(Path.Combine(outDir, "TemplateData"), true);
+        if (File.Exists(Path.Combine(outDir, "index.html"))) File.Delete(Path.Combine(outDir, "index.html"));
 
         BuildPlayerOptions opts = new BuildPlayerOptions
         {
