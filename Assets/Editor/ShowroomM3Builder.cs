@@ -1,0 +1,292 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+/// <summary>
+/// Automates M3 scene integration (Animator Blend Tree, Hologram material, Role B M3 prefabs,
+/// Raycaster, UI Manager, Audio) plus WebGL (GitHub Pages) and Desktop Release builds.
+/// </summary>
+public static class ShowroomM3Builder
+{
+    private const string ScenePath = "Assets/Showroom.unity";
+
+    [MenuItem("CarShowroom/1. Integrate All M3 Features")]
+    public static void IntegrateAllM3()
+    {
+        AssetDatabase.Refresh();
+
+        // 1. Create HologramMat.mat
+        Directory.CreateDirectory("Assets/Materials");
+        Material holoMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/HologramMat.mat");
+        if (holoMat == null)
+        {
+            Shader holoShader = Shader.Find("CarShowroom/HologramScanline");
+            if (holoShader == null)
+                Debug.LogError("HologramScanline shader not found!");
+            else
+            {
+                holoMat = new Material(holoShader);
+                AssetDatabase.CreateAsset(holoMat, "Assets/Materials/HologramMat.mat");
+            }
+        }
+
+        // 2. Configure ShowroomGuide.fbx animations to loop & build Animator Blend Tree
+        AnimatorController guideController = BuildGuideBlendTreeController();
+
+        // 3. Open Showroom.unity
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+        // 4. Assign Role B Post-Processing Profile to Global Volume & enable FXAA on Main Camera
+        VolumeProfile ppProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/RoleB/Profiles/ShowroomPostProcessProfile.asset");
+        Volume globalVol = Object.FindFirstObjectByType<Volume>();
+        if (globalVol != null && ppProfile != null)
+        {
+            globalVol.sharedProfile = ppProfile;
+            EditorUtility.SetDirty(globalVol);
+        }
+
+        Camera mainCam = Camera.main;
+        if (mainCam != null)
+        {
+            var camData = mainCam.GetComponent<UniversalAdditionalCameraData>();
+            if (camData != null)
+            {
+                camData.renderPostProcessing = true;
+                camData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+                EditorUtility.SetDirty(camData);
+            }
+        }
+
+        // 5. Instantiate Role B M3 Prefabs (idempotent)
+        EnsurePrefab("ShowroomLighting", "Assets/RoleB/Prefabs/ShowroomLighting.prefab", Vector3.zero, Quaternion.identity);
+        EnsurePrefab("AnimatedGlassDoor_Rig", "Assets/RoleB/Prefabs/AnimatedGlassDoor_Rig.prefab", new Vector3(0f, 0f, -3.4f), Quaternion.identity);
+        EnsurePrefab("PhysicsBall", "Assets/RoleB/Prefabs/PhysicsBall.prefab", new Vector3(0.4f, 1.2f, -1.5f), Quaternion.identity);
+        EnsurePrefab("StageDustParticles", "Assets/RoleB/Prefabs/StageDustParticles.prefab", new Vector3(0f, 0.2f, 0f), Quaternion.identity);
+
+        // 6. Instantiate Rigged ShowroomGuide + Animator Blend Tree + Patrol
+        GameObject existingGuide = GameObject.Find("ShowroomGuide");
+        if (existingGuide != null) Object.DestroyImmediate(existingGuide);
+
+        GameObject guideFbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/ShowroomGuide.fbx");
+        if (guideFbx != null)
+        {
+            GameObject guideObj = (GameObject)PrefabUtility.InstantiatePrefab(guideFbx);
+            guideObj.name = "ShowroomGuide";
+            guideObj.transform.position = new Vector3(-3.2f, 0f, -1.8f);
+            Animator anim = guideObj.GetComponentInChildren<Animator>();
+            if (anim == null) anim = guideObj.AddComponent<Animator>();
+            anim.runtimeAnimatorController = guideController;
+            anim.applyRootMotion = false;
+
+            var patrol = guideObj.AddComponent<ShowroomGuidePatrol>();
+            var rb = guideObj.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            var cap = guideObj.AddComponent<CapsuleCollider>();
+            cap.center = new Vector3(0f, 0.9f, 0f);
+            cap.height = 1.8f;
+            cap.radius = 0.3f;
+
+            SerializedObject patrolSO = new SerializedObject(patrol);
+            patrolSO.FindProperty("animator").objectReferenceValue = anim;
+            patrolSO.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 7. Ensure SportsCar has a collider for Physics.Raycast
+        GameObject sportsCar = GameObject.Find("SportsCar");
+        if (sportsCar != null && sportsCar.GetComponentInChildren<Collider>() == null)
+        {
+            var bc = sportsCar.AddComponent<BoxCollider>();
+            bc.center = new Vector3(0f, 0.55f, 0f);
+            bc.size = new Vector3(1.6f, 1.1f, 3.4f);
+        }
+
+        // 8. Setup ShowroomAudio
+        GameObject existingAudio = GameObject.Find("ShowroomAudio");
+        if (existingAudio != null) Object.DestroyImmediate(existingAudio);
+        GameObject audioObj = new GameObject("ShowroomAudio");
+        AudioSource bgm = audioObj.AddComponent<AudioSource>();
+        bgm.clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/ShowroomAmbient.wav");
+        bgm.loop = true;
+        bgm.playOnAwake = true;
+        bgm.volume = 0.25f;
+
+        AudioSource sfx = audioObj.AddComponent<AudioSource>();
+        sfx.loop = false;
+        sfx.playOnAwake = false;
+        sfx.volume = 0.7f;
+
+        // 9. Setup ShowroomManagers (ShowroomRaycaster + ShowroomUIManager)
+        GameObject existingMgr = GameObject.Find("ShowroomManagers");
+        if (existingMgr != null) Object.DestroyImmediate(existingMgr);
+        GameObject mgrObj = new GameObject("ShowroomManagers");
+
+        var raycaster = mgrObj.AddComponent<ShowroomRaycaster>();
+        var uiMgr = mgrObj.AddComponent<ShowroomUIManager>();
+
+        Material carPaintMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/CarPaintMat.mat");
+        AudioClip clickClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/ClickSFX.wav");
+        TurntableController turntable = Object.FindFirstObjectByType<TurntableController>();
+        ShowroomCameraController camCtrl = Object.FindFirstObjectByType<ShowroomCameraController>();
+        Light dirLight = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l => l.type == LightType.Directional);
+
+        List<Renderer> paintRenderers = new List<Renderer>();
+        GameObject badge = GameObject.Find("FloatingBadge");
+        if (badge != null && badge.TryGetComponent<Renderer>(out var badgeRend))
+            paintRenderers.Add(badgeRend);
+        if (sportsCar != null)
+        {
+            foreach (Renderer r in sportsCar.GetComponentsInChildren<Renderer>())
+                if (r.name.ToLower().Contains("body"))
+                    paintRenderers.Add(r);
+            if (paintRenderers.Count == 1)
+                paintRenderers.AddRange(sportsCar.GetComponentsInChildren<Renderer>().Take(1));
+        }
+
+        SerializedObject raySO = new SerializedObject(raycaster);
+        raySO.FindProperty("carPaintMaterial").objectReferenceValue = carPaintMat;
+        raySO.FindProperty("hologramMaterial").objectReferenceValue = holoMat;
+        raySO.FindProperty("turntable").objectReferenceValue = turntable;
+        raySO.FindProperty("sfxSource").objectReferenceValue = sfx;
+        raySO.FindProperty("clickClip").objectReferenceValue = clickClip;
+        SerializedProperty rendProp = raySO.FindProperty("paintableRenderers");
+        rendProp.arraySize = paintRenderers.Count;
+        for (int i = 0; i < paintRenderers.Count; i++)
+            rendProp.GetArrayElementAtIndex(i).objectReferenceValue = paintRenderers[i];
+        raySO.ApplyModifiedPropertiesWithoutUndo();
+
+        SerializedObject uiSO = new SerializedObject(uiMgr);
+        uiSO.FindProperty("cameraController").objectReferenceValue = camCtrl;
+        uiSO.FindProperty("raycaster").objectReferenceValue = raycaster;
+        uiSO.FindProperty("mainDirectionalLight").objectReferenceValue = dirLight;
+        uiSO.FindProperty("postProcessVolume").objectReferenceValue = globalVol;
+        uiSO.ApplyModifiedPropertiesWithoutUndo();
+
+        // 10. Register Showroom.unity in Build Settings and save
+        EditorBuildSettings.scenes = new[]
+        {
+            new EditorBuildSettingsScene(ScenePath, true)
+        };
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+        Debug.Log("ShowroomM3Builder: IntegrateAllM3 completed successfully!");
+    }
+
+    private static void EnsurePrefab(string objName, string prefabPath, Vector3 pos, Quaternion rot)
+    {
+        if (GameObject.Find(objName) != null) return;
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        if (prefab == null)
+        {
+            Debug.LogWarning($"Prefab not found: {prefabPath}");
+            return;
+        }
+        GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        inst.name = objName;
+        inst.transform.position = pos;
+        inst.transform.rotation = rot;
+    }
+
+    private static AnimatorController BuildGuideBlendTreeController()
+    {
+        string fbxPath = "Assets/Models/ShowroomGuide.fbx";
+        ModelImporter importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+        if (importer != null)
+        {
+            var clips = importer.defaultClipAnimations;
+            for (int i = 0; i < clips.Length; i++)
+            {
+                clips[i].loopTime = true;
+            }
+            importer.clipAnimations = clips;
+            importer.SaveAndReimport();
+        }
+
+        Directory.CreateDirectory("Assets/Animations");
+        string ctrlPath = "Assets/Animations/ShowroomGuide.controller";
+        if (File.Exists(ctrlPath))
+            AssetDatabase.DeleteAsset(ctrlPath);
+
+        AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+        controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+
+        var rootSM = controller.layers[0].stateMachine;
+        AnimatorState blendState = controller.CreateBlendTreeInController("LocomotionBlendTree", out BlendTree blendTree, 0);
+        blendTree.blendParameter = "Speed";
+        blendTree.blendType = BlendTreeType.Simple1D;
+        rootSM.defaultState = blendState;
+
+        Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(fbxPath);
+        AnimationClip idleClip = subAssets.OfType<AnimationClip>().FirstOrDefault(c => c.name.ToLower().Contains("idle"));
+        AnimationClip walkClip = subAssets.OfType<AnimationClip>().FirstOrDefault(c => c.name.ToLower().Contains("walk"));
+        AnimationClip runClip  = subAssets.OfType<AnimationClip>().FirstOrDefault(c => c.name.ToLower().Contains("run"));
+
+        if (idleClip != null) blendTree.AddChild(idleClip, 0.0f);
+        if (walkClip != null) blendTree.AddChild(walkClip, 0.5f);
+        if (runClip  != null) blendTree.AddChild(runClip,  1.0f);
+
+        EditorUtility.SetDirty(controller);
+        AssetDatabase.SaveAssets();
+        return controller;
+    }
+
+    [MenuItem("CarShowroom/2. Build WebGL (docs)")]
+    public static void BuildWebGL()
+    {
+        PlayerSettings.colorSpace = ColorSpace.Linear;
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+        PlayerSettings.WebGL.decompressionFallback = true;
+        PlayerSettings.WebGL.dataCaching = true;
+
+        string outDir = "docs";
+        if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
+
+        BuildPlayerOptions opts = new BuildPlayerOptions
+        {
+            scenes = new[] { ScenePath },
+            locationPathName = outDir,
+            target = BuildTarget.WebGL,
+            options = BuildOptions.None
+        };
+
+        BuildReport report = BuildPipeline.BuildPlayer(opts);
+        if (report.summary.result != BuildResult.Succeeded)
+        {
+            Debug.LogError($"WebGL Build FAILED: {report.summary.result}");
+            EditorApplication.Exit(1);
+        }
+        Debug.Log($"WebGL Build SUCCEEDED! Size: {report.summary.totalSize} bytes");
+    }
+
+    [MenuItem("CarShowroom/3. Build macOS Desktop Release")]
+    public static void BuildMacDesktop()
+    {
+        Directory.CreateDirectory("Builds");
+        string outPath = "Builds/CarShowroom_macOS.app";
+        if (Directory.Exists(outPath)) Directory.Delete(outPath, true);
+
+        BuildPlayerOptions opts = new BuildPlayerOptions
+        {
+            scenes = new[] { ScenePath },
+            locationPathName = outPath,
+            target = BuildTarget.StandaloneOSX,
+            options = BuildOptions.None
+        };
+
+        BuildReport report = BuildPipeline.BuildPlayer(opts);
+        if (report.summary.result != BuildResult.Succeeded)
+        {
+            Debug.LogError($"macOS Desktop Build FAILED: {report.summary.result}");
+            EditorApplication.Exit(1);
+        }
+        Debug.Log($"macOS Desktop Build SUCCEEDED! Size: {report.summary.totalSize} bytes");
+    }
+}
