@@ -97,7 +97,23 @@ public static class ShowroomM3Builder
         }
         if (mainCam != null)
         {
-            mainCam.transform.position = new Vector3(0f, 2.35f, -6.4f);
+            // Start OUTSIDE on the showroom forecourt looking straight through the automatic glass entrance door into the showroom!
+            mainCam.transform.position = new Vector3(11.6f, 1.85f, -1.2f);
+            mainCam.transform.rotation = Quaternion.Euler(4f, -90f, 0f);
+
+            // Add kinematic Rigidbody + SphereCollider so walking up to the door triggers GlassDoorTrigger.OnTriggerEnter!
+            if (mainCam.GetComponent<Rigidbody>() == null)
+            {
+                var camRb = mainCam.gameObject.AddComponent<Rigidbody>();
+                camRb.isKinematic = true;
+                camRb.useGravity = false;
+            }
+            if (mainCam.GetComponent<SphereCollider>() == null)
+            {
+                var camCol = mainCam.gameObject.AddComponent<SphereCollider>();
+                camCol.radius = 0.55f;
+                camCol.isTrigger = true;
+            }
         }
 
         // 6. Instantiate Rigged ShowroomGuide + Animator Blend Tree + Patrol
@@ -152,9 +168,18 @@ public static class ShowroomM3Builder
             bc.size = new Vector3(2.0f, 1.2f, 4.3f);
         }
 
-        // Hide the old grey cylinder wheel placeholder so only the supercar's real wheels show
-        GameObject oldWheelHub = GameObject.Find("WheelHub_FL");
-        if (oldWheelHub != null) oldWheelHub.SetActive(false);
+        // Wire TurntableController wheelMesh to the Supercar's real front-left wheel so it spins!
+        TurntableController turnCtrlCheck = Object.FindFirstObjectByType<TurntableController>();
+        if (turnCtrlCheck != null && supercarObj != null)
+        {
+            Transform flTire = supercarObj.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Wheel_FL_Tire");
+            if (flTire != null)
+            {
+                SerializedObject tSO = new SerializedObject(turnCtrlCheck);
+                tSO.FindProperty("wheelMesh").objectReferenceValue = flTire;
+                tSO.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
 
         // 8. Setup ShowroomAudio
         GameObject existingAudio = GameObject.Find("ShowroomAudio");
@@ -352,7 +377,7 @@ public static class ShowroomM3Builder
         // Mini display pedestal under FloatingBadge paint sample sphere
         AddBox("PaintSampleStand", new Vector3(-3.8f, 0.42f, -0.8f), new Vector3(0.42f, 0.84f, 0.42f), trimMat);
 
-        // Create crisp textured digital UI material for both Kiosk screens
+        // Create crisp textured digital UI material (flip Y scale so text reads 100% upright!)
         Texture2D kioskTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/KioskUI.png");
         Material kioskUiMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/KioskScreenUIMat.mat");
         if (kioskUiMat == null)
@@ -362,24 +387,28 @@ public static class ShowroomM3Builder
         }
         kioskUiMat.SetColor("_BaseColor", Color.white);
         kioskUiMat.SetTexture("_BaseMap", kioskTex);
+        kioskUiMat.SetTextureScale("_BaseMap", new Vector2(1f, -1f));
+        kioskUiMat.SetTextureOffset("_BaseMap", new Vector2(0f, 1f));
         kioskUiMat.EnableKeyword("_EMISSION");
         kioskUiMat.SetColor("_EmissionColor", Color.white * 1.15f);
         kioskUiMat.SetTexture("_EmissionMap", kioskTex);
+        kioskUiMat.SetTextureScale("_EmissionMap", new Vector2(1f, -1f));
+        kioskUiMat.SetTextureOffset("_EmissionMap", new Vector2(0f, 1f));
         EditorUtility.SetDirty(kioskUiMat);
 
-        // Apply digital UI texture to Role B's PodiumKiosk screen material too!
+        // Keep Role B's PodiumKiosk screen cleanly glowing cyan-blue (its Blender UV is rotated 90 deg)
         Material roleBKioskMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/RoleB/Materials/M_Kiosk_Screen.mat");
-        if (roleBKioskMat != null && kioskTex != null)
+        if (roleBKioskMat != null)
         {
-            roleBKioskMat.SetColor("_BaseColor", Color.white);
-            roleBKioskMat.SetTexture("_BaseMap", kioskTex);
+            roleBKioskMat.SetTexture("_BaseMap", null);
+            roleBKioskMat.SetTexture("_EmissionMap", null);
+            roleBKioskMat.SetColor("_BaseColor", new Color(0.10f, 0.72f, 0.92f, 1f));
             roleBKioskMat.EnableKeyword("_EMISSION");
-            roleBKioskMat.SetColor("_EmissionColor", Color.white * 1.15f);
-            roleBKioskMat.SetTexture("_EmissionMap", kioskTex);
+            roleBKioskMat.SetColor("_EmissionColor", new Color(0.10f, 0.75f, 0.95f) * 1.4f);
             EditorUtility.SetDirty(roleBKioskMat);
         }
 
-        // Sleek matching right-side info kiosk stand with crisp digital display screen
+        // Sleek matching right-side info kiosk stand with upright digital display screen
         AddBox("RightKiosk_Base",   new Vector3(3.8f, 0.04f, -0.8f), new Vector3(0.75f, 0.08f, 0.55f), trimMat);
         AddBox("RightKiosk_Post",   new Vector3(3.8f, 0.52f, -0.8f), new Vector3(0.14f, 0.90f, 0.14f), trimMat);
         GameObject rFrame = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -397,6 +426,68 @@ public static class ShowroomM3Builder
         rScreen.transform.localRotation = Quaternion.identity;
         rScreen.transform.localScale = new Vector3(0.92f, 0.90f, 1f);
         rScreen.GetComponent<MeshRenderer>().sharedMaterial = kioskUiMat;
+
+        // --- MINI OPEN-WORLD EXTERIOR PLAZA OUTSIDE THE RIGHT ENTRANCE DOOR ---
+        Material asphaltMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ExteriorAsphaltMat.mat");
+        if (asphaltMat == null)
+        {
+            asphaltMat = new Material(urpLit);
+            asphaltMat.SetColor("_BaseColor", new Color(0.16f, 0.17f, 0.19f, 1f));
+            asphaltMat.SetFloat("_Smoothness", 0.25f);
+            AssetDatabase.CreateAsset(asphaltMat, "Assets/Materials/ExteriorAsphaltMat.mat");
+        }
+        Material sidewalkMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ExteriorSidewalkMat.mat");
+        if (sidewalkMat == null)
+        {
+            sidewalkMat = new Material(urpLit);
+            sidewalkMat.SetColor("_BaseColor", new Color(0.36f, 0.38f, 0.42f, 1f));
+            sidewalkMat.SetFloat("_Smoothness", 0.30f);
+            AssetDatabase.CreateAsset(sidewalkMat, "Assets/Materials/ExteriorSidewalkMat.mat");
+        }
+        Material foliageMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/ExteriorFoliageMat.mat");
+        if (foliageMat == null)
+        {
+            foliageMat = new Material(urpLit);
+            foliageMat.SetColor("_BaseColor", new Color(0.14f, 0.38f, 0.18f, 1f));
+            foliageMat.SetFloat("_Smoothness", 0.18f);
+            AssetDatabase.CreateAsset(foliageMat, "Assets/Materials/ExteriorFoliageMat.mat");
+        }
+
+        // Exterior forecourt plaza, walkway & driveway road
+        AddBox("Exterior_Plaza",      new Vector3(13.5f, -0.06f, 0f),    new Vector3(11.5f, 0.12f, 18.0f), sidewalkMat);
+        AddBox("Exterior_Road",       new Vector3(17.5f, -0.08f, 0f),    new Vector3(6.0f,  0.10f, 34.0f), asphaltMat);
+        AddBox("Exterior_WalkCarpet", new Vector3(10.8f,  0.01f, -1.2f), new Vector3(5.6f,  0.02f, 2.5f),  trimMat);
+
+        // Sleek cantilevered entrance canopy over the right glass door with glowing cyan trim
+        AddBox("Entrance_Canopy",     new Vector3(9.35f, 3.25f, -1.2f), new Vector3(2.8f, 0.16f, 4.2f), trimMat);
+        AddBox("Entrance_CanopyLED",  new Vector3(10.72f, 3.25f, -1.2f), new Vector3(0.06f, 0.08f, 4.1f), neonCyan);
+
+        // Glowing pathway bollards lining the entrance walkway
+        foreach (float bx in new[] { 9.8f, 12.2f })
+        {
+            foreach (float bz in new[] { -2.8f, 0.4f })
+            {
+                AddBox($"Bollard_{bx}_{bz}",    new Vector3(bx, 0.40f, bz), new Vector3(0.14f, 0.80f, 0.14f), trimMat);
+                AddBox($"BollardLED_{bx}_{bz}", new Vector3(bx, 0.76f, bz), new Vector3(0.16f, 0.10f, 0.16f), neonCyan);
+            }
+        }
+
+        // Architectural planters & stylized trees flanking the exterior showroom facade
+        foreach (float tz in new[] { -5.2f, 3.2f })
+        {
+            AddBox($"Planter_{tz}", new Vector3(9.6f, 0.30f, tz), new Vector3(1.2f, 0.60f, 1.2f), trimMat);
+            AddBox($"Trunk_{tz}",   new Vector3(9.6f, 1.25f, tz), new Vector3(0.18f, 1.4f, 0.18f), asphaltMat);
+            GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            crown.name = $"TreeCrown_{tz}";
+            crown.transform.SetParent(root.transform, false);
+            crown.transform.localPosition = new Vector3(9.6f, 2.35f, tz);
+            crown.transform.localScale = new Vector3(1.5f, 1.7f, 1.5f);
+            crown.GetComponent<MeshRenderer>().sharedMaterial = foliageMat;
+        }
+
+        // Hide the old grey cylinder wheel placeholder so only the supercar's real wheels show
+        GameObject oldWheelHub2 = GameObject.Find("WheelHub_FL");
+        if (oldWheelHub2 != null) oldWheelHub2.SetActive(false);
 
         // Two warm overhead studio fill point lights so walls, columns, and car look bright & crisp
         void AddFillLight(string lName, Vector3 lPos, Color lCol, float intensity, float range)

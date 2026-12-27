@@ -37,6 +37,8 @@ public class ShowroomCameraController : MonoBehaviour
         Vector3 euler = transform.eulerAngles;
         yaw = euler.y;
         pitch = euler.x > 180f ? euler.x - 360f : euler.x;
+        // Start in Free Walk mode outside the showroom so user walks straight through the automatic glass door!
+        freeWalkActive = true;
     }
 
     void Update()
@@ -74,7 +76,7 @@ public class ShowroomCameraController : MonoBehaviour
                 freeWalkActive = true;
                 move.y = 0f;
                 Vector3 nextPos = transform.position + move.normalized * (walkSpeed * dt);
-                nextPos.x = Mathf.Clamp(nextPos.x, -7.2f, 7.2f);
+                nextPos.x = Mathf.Clamp(nextPos.x, -7.2f, 17.5f);
                 nextPos.z = Mathf.Clamp(nextPos.z, -7.2f, 7.2f);
                 nextPos.y = Mathf.Clamp(nextPos.y, minY, maxY);
                 transform.position = nextPos;
