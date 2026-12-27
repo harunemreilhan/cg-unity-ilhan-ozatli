@@ -21,11 +21,18 @@ public class ShowroomGuidePatrol : MonoBehaviour
     private int _waypointIndex;
     private float _pauseTimer;
     private float _currentBlendSpeed;
+    private SkinnedMeshRenderer[] _skinnedRenderers;
 
     private void Awake()
     {
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
+        _skinnedRenderers = GetComponentsInChildren<SkinnedMeshRenderer>();
+        if (_skinnedRenderers != null)
+        {
+            foreach (var smr in _skinnedRenderers)
+                smr.updateWhenOffscreen = true;
+        }
     }
 
     private void Update()
@@ -69,6 +76,24 @@ public class ShowroomGuidePatrol : MonoBehaviour
         if (animator != null)
         {
             animator.SetFloat("Speed", _currentBlendSpeed);
+        }
+    }
+
+    private void LateUpdate()
+    {
+        // Keep Mixamo Humanoid feet planted cleanly on the showroom floor (y = 0) during Idle/Walk/Run
+        if (_skinnedRenderers == null || _skinnedRenderers.Length == 0) return;
+        float minFootY = float.MaxValue;
+        for (int i = 0; i < _skinnedRenderers.Length; i++)
+        {
+            if (_skinnedRenderers[i] != null)
+                minFootY = Mathf.Min(minFootY, _skinnedRenderers[i].bounds.min.y);
+        }
+        if (minFootY < float.MaxValue && Mathf.Abs(minFootY) > 0.005f)
+        {
+            Vector3 p = transform.position;
+            p.y = Mathf.Clamp(p.y - minFootY, 0f, 1.4f);
+            transform.position = p;
         }
     }
 }
