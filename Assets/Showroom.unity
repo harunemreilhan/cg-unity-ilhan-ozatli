@@ -93,8 +93,8 @@ LightmapSettings:
     m_ExportTrainingData: 0
     m_TrainingDataDestination: TrainingData
     m_LightProbeSampleCountMultiplier: 4
-  m_LightingDataAsset: {fileID: 20201, guid: 0000000000000000f000000000000000, type: 0}
-  m_LightingSettings: {fileID: 0}
+  m_LightingDataAsset: {fileID: 112000000, guid: e528b87564d9d4adebf42884c68ce22e, type: 2}
+  m_LightingSettings: {fileID: 4890085278179872738, guid: 23fb3fdd7968b4fed8e9c912129e561e, type: 2}
 --- !u!196 &4
 NavMeshSettings:
   serializedVersion: 2
@@ -136,7 +136,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &6779898
 Transform:
@@ -248,7 +248,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &11629224
 Transform:
@@ -474,7 +474,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &63029825
 Transform:
@@ -698,7 +698,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &129270608
 Transform:
@@ -810,7 +810,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &131123018
 Transform:
@@ -937,7 +937,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ShowroomUIManager
   cameraController: {fileID: 330585548}
   raycaster: {fileID: 157774655}
-  mainDirectionalLight: {fileID: 410087040}
   postProcessVolume: {fileID: 832575518}
 --- !u!114 &157774655
 MonoBehaviour:
@@ -956,7 +955,6 @@ MonoBehaviour:
   paintableRenderers:
   - {fileID: 1684215801}
   - {fileID: 182394000}
-  turntable: {fileID: 2047295848}
   sfxSource: {fileID: 1720290082}
   clickClip: {fileID: 8300000, guid: 3bec433219d6449ddab27e30fa2bd249, type: 3}
 --- !u!4 &157774656
@@ -1393,7 +1391,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &188165308
 Transform:
@@ -1685,7 +1683,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &222267990
 Transform:
@@ -1797,7 +1795,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &268466632
 Transform:
@@ -1909,7 +1907,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &270080758
 Transform:
@@ -2021,7 +2019,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &270290367
 Transform:
@@ -2133,7 +2131,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &285164219
 Transform:
@@ -2382,14 +2380,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NewMonoBehaviourScript
   target: {fileID: 1148304520}
   cameraRail: {fileID: 1385253562}
-  lookSpeed: 5
-  orthoSize: 3.5
   railSpeed: 0.1
+  lookSpeed: 5
   walkSpeed: 4.5
+  eyeHeight: 1.85
   arrowTurnSpeed: 75
   lookSensitivity: 0.18
-  minY: 1.2
-  maxY: 4
+  orthoSize: 3.5
 --- !u!135 &330585549
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -2545,7 +2542,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &332544602
 Transform:
@@ -2657,7 +2654,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &355635589
 Transform:
@@ -2801,7 +2798,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &394808231
 Transform:
@@ -3040,7 +3037,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &479077284
 Transform:
@@ -3389,7 +3386,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &572566877
 Transform:
@@ -3501,7 +3498,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &591192059
 Transform:
@@ -3606,6 +3603,7 @@ GameObject:
   m_Component:
   - component: {fileID: 614770618}
   - component: {fileID: 614770619}
+  - component: {fileID: 614770620}
   m_Layer: 0
   m_Name: StudioFill_Right
   m_TagString: Untagged
@@ -3678,7 +3676,7 @@ Light:
     serializedVersion: 2
     m_Bits: 4294967295
   m_RenderingLayerMask: 1
-  m_Lightmapping: 4
+  m_Lightmapping: 1
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
@@ -3693,6 +3691,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &614770620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614770617}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &648174662
 GameObject:
   m_ObjectHideFlags: 0
@@ -3710,7 +3737,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &648174663
 Transform:
@@ -3822,7 +3849,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &682679794
 Transform:
@@ -3934,7 +3961,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &697292790
 Transform:
@@ -4046,7 +4073,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &784096457
 Transform:
@@ -4511,7 +4538,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &938740507
 Transform:
@@ -4713,7 +4740,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1020731772
 Transform:
@@ -4825,7 +4852,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1054106067
 Transform:
@@ -4937,7 +4964,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1081742921
 Transform:
@@ -5063,7 +5090,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1159932783
 Transform:
@@ -5175,7 +5202,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1169663717
 Transform:
@@ -5374,7 +5401,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1196400018
 Transform:
@@ -5486,7 +5513,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1199462269
 Transform:
@@ -5598,7 +5625,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1201204435
 Transform:
@@ -5710,7 +5737,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1261199863
 Transform:
@@ -5822,7 +5849,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1277511551
 Transform:
@@ -5934,7 +5961,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1295890448
 Transform:
@@ -6046,7 +6073,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1305176471
 Transform:
@@ -6158,7 +6185,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1350855953
 Transform:
@@ -6271,7 +6298,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1373733107
 Transform:
@@ -6432,7 +6459,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1388820681
 Transform:
@@ -6544,7 +6571,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1448788664
 Transform:
@@ -6649,6 +6676,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1450042576}
   - component: {fileID: 1450042577}
+  - component: {fileID: 1450042578}
   m_Layer: 0
   m_Name: StudioFill_Left
   m_TagString: Untagged
@@ -6721,7 +6749,7 @@ Light:
     serializedVersion: 2
     m_Bits: 4294967295
   m_RenderingLayerMask: 1
-  m_Lightmapping: 4
+  m_Lightmapping: 1
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
@@ -6736,6 +6764,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1450042578
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1450042575}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1458257928
 GameObject:
   m_ObjectHideFlags: 0
@@ -6753,7 +6810,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1458257929
 Transform:
@@ -6922,7 +6979,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1499702582
 Transform:
@@ -7034,7 +7091,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1504484302
 Transform:
@@ -7146,7 +7203,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1524150374
 Transform:
@@ -7258,7 +7315,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1547672397
 Transform:
@@ -7370,7 +7427,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1601318582
 Transform:
@@ -7968,7 +8025,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1761928875
 Transform:
@@ -8080,7 +8137,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1762612536
 Transform:
@@ -8192,7 +8249,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1794714410
 Transform:
@@ -8304,7 +8361,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1803950450
 Transform:
@@ -8506,7 +8563,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1891723704
 Transform:
@@ -8619,7 +8676,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1968671146
 Transform:
@@ -8731,7 +8788,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1980233140
 Transform:
@@ -8843,7 +8900,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &1983673665
 Transform:
@@ -8955,7 +9012,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &2002193986
 Transform:
@@ -9067,7 +9124,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &2046821360
 Transform:
@@ -9289,8 +9346,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TurntableController
   rotationSpeed: 15
-  wheelHub: {fileID: 0}
-  wheelMesh: {fileID: 0}
+  steerAngle: 20
   floatingBadge: {fileID: 1684215803}
 --- !u!1 &2047295900
 GameObject:
@@ -9484,10 +9540,13 @@ MonoBehaviour:
   waypoints:
   - {x: -4.8, y: 0, z: -3.2}
   - {x: -4.8, y: 0, z: 3.6}
-  - {x: 4.2, y: 0, z: 3.6}
-  - {x: 4.2, y: 0, z: -3.2}
-  walkSpeed: 1.4
-  runSpeed: 2.8
+  - {x: 5, y: 0, z: 3.6}
+  - {x: 5, y: 0, z: -3.2}
+  walkSpeed: 1.65
+  runSpeed: 3.6
+  acceleration: 3
+  runDistance: 3.5
+  arriveDistance: 0.4
   pauseDuration: 2
 --- !u!1 &2125737943
 GameObject:
@@ -9506,7 +9565,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 19
+  m_StaticEditorFlags: 23
   m_IsActive: 1
 --- !u!4 &2125737944
 Transform:
