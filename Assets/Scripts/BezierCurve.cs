@@ -1,9 +1,12 @@
 using UnityEngine;
 
+/// <summary>
+/// Bezier curve evaluated with De Casteljau's algorithm.
+/// Used twice in the scene: CameraRail (camera tour) and CeilingLEDTube (procedural mesh).
+/// </summary>
 public class BezierCurve : MonoBehaviour
 {
-
-    public Vector3[] controlPoints = new Vector3[]
+    public Vector3[] controlPoints =
     {
         new Vector3(-6f, 2.5f, -5f),
         new Vector3(-6f, 3.0f,  6f),
@@ -11,55 +14,43 @@ public class BezierCurve : MonoBehaviour
         new Vector3( 6f, 2.5f, -5f)
     };
 
-    public Vector3 EvaluateWorld(float t)
-    {
-        t = Mathf.Clamp01(t);
-        Vector3[] pts = (Vector3[])controlPoints.Clone();
-
-        for (int level = pts.Length - 1; level > 0; level--)
-        {
-            for (int i = 0; i < level; i++)
-            {
-                pts[i] = Vector3.Lerp(pts[i], pts[i + 1], t);
-            }
-        }
-        return transform.TransformPoint(pts[0]);
-    }
-    private void OnDrawGizmos()
-    {
-        if (controlPoints == null || controlPoints.Length < 2) return;
-
-        Gizmos.color = Color.yellow;
-        for (int i = 0; i < controlPoints.Length; i++)
-        {
-            Gizmos.DrawSphere(transform.TransformPoint(controlPoints[i]), 0.2f);
-        }
-
-        Gizmos.color = Color.cyan;
-        Vector3 prev = EvaluateWorld(0f);
-        for (int i = 1; i <= 30; i++)
-        {
-            Vector3 curr = EvaluateWorld(i / 30f);
-            Gizmos.DrawLine(prev, curr);
-            prev = curr;
-        }
-    }
+    /// <summary>Point on the curve in local space. t = 0 is the start, t = 1 is the end.</summary>
     public Vector3 EvaluateLocal(float t)
     {
         t = Mathf.Clamp01(t);
-        Vector3[] pts = (Vector3[])controlPoints.Clone();
-        for (int level = pts.Length - 1; level > 0; level--)
-            for (int i = 0; i < level; i++)
-                pts[i] = Vector3.Lerp(pts[i], pts[i + 1], t);
-        return pts[0];
+        Vector3[] points = (Vector3[])controlPoints.Clone();
+
+        // De Casteljau: Lerp every neighbouring pair, so 4 points -> 3 -> 2 -> 1.
+        for (int count = points.Length - 1; count > 0; count--)
+        {
+            for (int i = 0; i < count; i++)
+                points[i] = Vector3.Lerp(points[i], points[i + 1], t);
+        }
+
+        return points[0]; // the last remaining point lies on the curve
     }
 
+    /// <summary>The same point in world space (local -> world with the Model matrix).</summary>
+    public Vector3 EvaluateWorld(float t)
+    {
+        return transform.TransformPoint(EvaluateLocal(t));
+    }
+
+    /// <summary>Direction of the curve at t, from two points very close to each other.</summary>
     public Vector3 EvaluateTangentLocal(float t)
     {
-        Vector3 p0 = EvaluateLocal(t - 0.001f);
-        Vector3 p1 = EvaluateLocal(t + 0.001f);
-        return (p1 - p0).normalized; // Eğrinin o noktadaki gidiş yönü (teğet)
+        return (EvaluateLocal(t + 0.001f) - EvaluateLocal(t - 0.001f)).normalized;
     }
 
-}
+    // Editor only: draws the control points (yellow) and the curve (cyan) in the Scene view.
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = Color.yellow;
+        foreach (Vector3 point in controlPoints)
+            Gizmos.DrawSphere(transform.TransformPoint(point), 0.2f);
 
+        Gizmos.color = Color.cyan;
+        for (int i = 0; i < 30; i++)
+            Gizmos.DrawLine(EvaluateWorld(i / 30f), EvaluateWorld((i + 1) / 30f));
+    }
+}

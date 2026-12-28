@@ -1,3 +1,4 @@
+// Transparent hologram: glowing edges (Fresnel) + moving horizontal lines (sine wave)
 Shader "CarShowroom/HologramScanline"
 {
     Properties
@@ -12,26 +13,19 @@ Shader "CarShowroom/HologramScanline"
 
     SubShader
     {
-        Tags
-        {
-            "RenderType" = "Transparent"
-            "Queue" = "Transparent"
-            "RenderPipeline" = "UniversalPipeline"
-        }
+        Tags { "RenderType"="Transparent" "Queue"="Transparent" "RenderPipeline"="UniversalPipeline" }
 
-        Blend SrcAlpha OneMinusSrcAlpha
-        ZWrite Off
+        Blend SrcAlpha OneMinusSrcAlpha // new color * alpha + background * (1 - alpha)
+        ZWrite Off                      // transparent objects do not write to the depth buffer
         Cull Back
 
         Pass
         {
-            Name "HologramPass"
-            Tags { "LightMode" = "UniversalForward" }
+            Tags { "LightMode"="UniversalForward" }
 
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             struct Attributes
@@ -59,9 +53,8 @@ Shader "CarShowroom/HologramScanline"
             Varyings vert(Attributes IN)
             {
                 Varyings OUT;
-                VertexPositionInputs pos = GetVertexPositionInputs(IN.positionOS.xyz);
-                OUT.positionHCS = pos.positionCS;
-                OUT.positionWS  = pos.positionWS;
+                OUT.positionWS  = TransformObjectToWorld(IN.positionOS.xyz);
+                OUT.positionHCS = TransformWorldToHClip(OUT.positionWS);
                 OUT.normalWS    = TransformObjectToWorldNormal(IN.normalOS);
                 return OUT;
             }
@@ -71,17 +64,15 @@ Shader "CarShowroom/HologramScanline"
                 float3 N = normalize(IN.normalWS);
                 float3 V = normalize(GetWorldSpaceViewDir(IN.positionWS));
 
-                // 1. Fresnel rim glow (stronger at grazing angles)
+                // 1. Fresnel: 0 when we look straight at the surface, 1 at the edges
                 half fresnel = pow(1.0 - saturate(dot(N, V)), _FresnelPower);
 
-                // 2. Animated horizontal world-space scanlines
-                half scanWave = sin(IN.positionWS.y * _ScanlineFreq - _Time.y * _ScanlineSpeed);
-                half scanline = smoothstep(-0.2, 0.8, scanWave);
+                // 2. Scanlines: a sine wave over the world height that moves with time
+                float wave = sin(IN.positionWS.y * _ScanlineFreq - _Time.y * _ScanlineSpeed);
+                half scanline = smoothstep(-0.2, 0.8, wave);
 
-                // 3. Subtle hologram pulse
-                half pulse = 0.88 + 0.12 * sin(_Time.y * 6.0);
-
-                half3 color = _HoloColor.rgb * (_GlowIntensity * (0.45 + fresnel * 1.4)) * pulse;
+                // 3. Edges are brighter and less transparent; the gaps between lines are fainter
+                half3 color = _HoloColor.rgb * _GlowIntensity * (0.45 + fresnel * 1.4);
                 half alpha = saturate(_BaseAlpha + fresnel * 0.72) * (0.55 + 0.45 * scanline);
 
                 return half4(color, alpha);

@@ -1,273 +1,174 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Demonstrates 3.7 Interaction & Application (Start/Pause Menu, Controls panel, Restart, Quit)
-/// plus 3.5 [B] Bonus in-app Graphics Debug panel (FPS counter + Shadows & Post-Processing toggles).
-/// Uses clean resolution-independent OnGUI styling for reliable WebGL rendering.
+/// Start menu, pause menu [Esc], status bar and the debug panel [F1]
+/// (FPS, shadows on/off, post-processing on/off). Drawn with Unity's IMGUI.
 /// </summary>
 public class ShowroomUIManager : MonoBehaviour
 {
-    [Header("Scene References")]
+    private const string ControlsText =
+        "[W A S D]  Walk          [Arrow keys] or right drag  Look around\n" +
+        "[P]  Perspective / Orthographic projection\n" +
+        "[C]  Bezier camera tour\n" +
+        "[Left click]  Pick car, sphere, kiosk or ball (raycast)\n" +
+        "[H]  Blinn-Phong / Hologram shader\n" +
+        "[V]  Next car color\n" +
+        "[Space]  Push the physics ball\n" +
+        "[F1]  Debug panel          [Esc]  Pause menu";
+
     [SerializeField] private ShowroomCameraController cameraController;
     [SerializeField] private ShowroomRaycaster raycaster;
-    [SerializeField] private Light mainDirectionalLight;
     [SerializeField] private Volume postProcessVolume;
 
+    // Read by the camera and the raycaster
     public static bool IsMenuOpen { get; private set; }
+    public static bool IsPointerOverUI { get; private set; }
 
-    private bool _started;
-    private bool _paused;
-    private bool _showDebug = true;
-    private bool _shadowsEnabled = true;
-    private bool _postProcessEnabled = true;
-
-    private float _fpsSmoothed = 60f;
-    private GUIStyle _panelStyle;
-    private GUIStyle _titleStyle;
-    private GUIStyle _bodyStyle;
-    private GUIStyle _buttonStyle;
-    private GUIStyle _hudStyle;
-    private Texture2D _darkTex;
-    private Texture2D _accentTex;
+    private bool started;
+    private bool showDebug = true;
+    private float fps = 60f;
+    private UniversalAdditionalCameraData cameraData; // URP settings of the camera
+    private GUIStyle panelStyle, titleStyle, textStyle, buttonStyle;
 
     private void Start()
     {
-        _started = false;
-        _paused = false;
-        IsMenuOpen = true;
-        Time.timeScale = 0f;
-
-        if (mainDirectionalLight != null)
-            _shadowsEnabled = mainDirectionalLight.shadows != LightShadows.None;
-        if (postProcessVolume != null)
-            _postProcessEnabled = postProcessVolume.enabled;
-    }
-
-    private void OnDestroy()
-    {
-        Time.timeScale = 1f;
-        IsMenuOpen = false;
-        if (_darkTex != null) Destroy(_darkTex);
-        if (_accentTex != null) Destroy(_accentTex);
+        cameraData = Camera.main.GetUniversalAdditionalCameraData();
+        SetMenuOpen(true);
     }
 
     private void Update()
     {
-        float unscaledDt = Time.unscaledDeltaTime;
-        if (unscaledDt > 0.0001f)
-            _fpsSmoothed = Mathf.Lerp(_fpsSmoothed, 1f / unscaledDt, 0.1f);
+        // FPS = 1 / frame time, smoothed so the number is readable (Max avoids dividing by 0)
+        float frameTime = Mathf.Max(Time.unscaledDeltaTime, 0.001f);
+        fps = Mathf.Lerp(fps, 1f / frameTime, 0.05f);
 
-        if (Keyboard.current == null) return;
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null || !started) return;
 
-        if (Keyboard.current.escapeKey.wasPressedThisFrame && _started)
-        {
-            SetPaused(!_paused);
-        }
-
-        if (Keyboard.current.f1Key.wasPressedThisFrame && _started)
-        {
-            _showDebug = !_showDebug;
-        }
+        if (keyboard.escapeKey.wasPressedThisFrame) SetMenuOpen(!IsMenuOpen);
+        if (keyboard.f1Key.wasPressedThisFrame) showDebug = !showDebug;
     }
 
-    private void SetPaused(bool pause)
+    private void SetMenuOpen(bool open)
     {
-        _paused = pause;
-        IsMenuOpen = !_started || _paused;
-        Time.timeScale = IsMenuOpen ? 0f : 1f;
+        IsMenuOpen = open;
+        Time.timeScale = open ? 0f : 1f; // 0 freezes animation, physics and particles
     }
 
-    private void InitStyles()
-    {
-        if (_panelStyle != null) return;
-
-        _darkTex = MakeColorTex(new Color(0.07f, 0.10f, 0.16f, 0.90f));
-        _accentTex = MakeColorTex(new Color(0.15f, 0.42f, 0.78f, 0.95f));
-
-        _panelStyle = new GUIStyle(GUI.skin.box)
-        {
-            normal = { background = _darkTex, textColor = Color.white },
-            padding = new RectOffset(18, 18, 16, 16)
-        };
-
-        _titleStyle = new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 24,
-            fontStyle = FontStyle.Bold,
-            alignment = TextAnchor.MiddleCenter,
-            normal = { textColor = Color.white }
-        };
-
-        _bodyStyle = new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 13,
-            wordWrap = true,
-            normal = { textColor = new Color(0.86f, 0.91f, 0.97f, 1f) }
-        };
-
-        _buttonStyle = new GUIStyle(GUI.skin.button)
-        {
-            fontSize = 13,
-            fontStyle = FontStyle.Bold,
-            normal = { background = _accentTex, textColor = Color.white },
-            hover = { background = _accentTex, textColor = Color.yellow }
-        };
-
-        _hudStyle = new GUIStyle(GUI.skin.box)
-        {
-            fontSize = 12,
-            alignment = TextAnchor.MiddleLeft,
-            padding = new RectOffset(10, 10, 4, 4),
-            normal = { background = _darkTex, textColor = Color.white }
-        };
-    }
-
-    private static Texture2D MakeColorTex(Color c)
-    {
-        Texture2D tex = new Texture2D(1, 1);
-        tex.SetPixel(0, 0, c);
-        tex.Apply();
-        return tex;
-    }
+    // ---------------------------------------------------------------- drawing
 
     private void OnGUI()
     {
-        InitStyles();
+        if (panelStyle == null) CreateStyles();
 
-        if (!_started)
-        {
-            DrawStartMenu();
-            return;
-        }
+        // Draw as if the screen were 720 pixels high, so text is readable on every display
+        float scale = Screen.height / 720f;
+        GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+        float width = Screen.width / scale;
 
-        if (_paused)
-        {
-            DrawPauseMenu();
-            return;
-        }
-
-        DrawLiveHUD();
+        if (IsMenuOpen) DrawMenu(new Rect(width / 2f - 260f, 170f, 520f, 380f));
+        else DrawHud(width);
     }
 
-    private void DrawStartMenu()
+    private void DrawMenu(Rect area)
     {
-        float w = 520f, h = 390f;
-        Rect box = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-        GUILayout.BeginArea(box, _panelStyle);
-
-        GUILayout.Label("Interactive 3D Car Showroom", _titleStyle);
-        GUILayout.Space(4);
-        GUILayout.Label("Computer Graphics · Unity 6 URP · Harun Emre Ilhan & Muhammet Cagri Ozatli", _bodyStyle);
-        GUILayout.Space(12);
-
-        GUILayout.Label("CONTROLS & INTERACTIONS:", _bodyStyle);
-        GUILayout.Label(
-            "• [W/A/S/D] + [Arrow Keys] — Walk & look freely around the showroom (Mac friendly)\n" +
-            "• [P] — Toggle Perspective / Orthographic Projection\n" +
-            "• [C] — Toggle De Casteljau Bezier Camera Tour\n" +
-            "• [Left Click] — Raycast pick Car / Shader Sphere / Kiosk / Physics Ball\n" +
-            "• [H] — Toggle Custom Blinn-Phong / Hologram Shader\n" +
-            "• [V] — Cycle Car Paint Color\n" +
-            "• [Space] — Launch Physics Ball (triggers Automatic Glass Door)\n" +
-            "• [F1] — Toggle Graphics Debug Panel (FPS, Shadows, Post-Processing)\n" +
-            "• [Esc] — Pause / Restart / Quit Menu",
-            _bodyStyle
-        );
-
+        GUILayout.BeginArea(area, panelStyle);
+        GUILayout.Label(started ? "Paused" : "Interactive 3D Car Showroom", titleStyle);
+        GUILayout.Space(10);
+        GUILayout.Label(ControlsText, textStyle);
         GUILayout.FlexibleSpace();
-        if (GUILayout.Button("ENTER SHOWROOM", _buttonStyle, GUILayout.Height(40)))
+
+        if (Button(started ? "Resume" : "Enter showroom"))
         {
-            _started = true;
-            SetPaused(false);
+            started = true;
+            SetMenuOpen(false);
         }
-        GUILayout.EndArea();
-    }
-
-    private void DrawPauseMenu()
-    {
-        float w = 360f, h = 280f;
-        Rect box = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-        GUILayout.BeginArea(box, _panelStyle);
-
-        GUILayout.Label("Showroom Paused", _titleStyle);
-        GUILayout.Space(14);
-
-        if (GUILayout.Button("Resume", _buttonStyle, GUILayout.Height(36)))
-            SetPaused(false);
-
-        GUILayout.Space(8);
-        if (GUILayout.Button("Restart Scene", _buttonStyle, GUILayout.Height(36)))
-        {
-            Time.timeScale = 1f;
+        if (started && Button("Restart"))
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-        }
+        if (started && Button("Quit"))
+            Application.Quit(); // works in the desktop build; a browser tab cannot be closed
 
-        GUILayout.Space(8);
-        if (GUILayout.Button("Quit Application", _buttonStyle, GUILayout.Height(36)))
-        {
-            Application.Quit();
-        }
-
-        GUILayout.Space(12);
-        GUILayout.Label("Press [Esc] to resume · [P] Projection · [C] Bezier · [H] Hologram", _bodyStyle);
         GUILayout.EndArea();
     }
 
-    private void DrawLiveHUD()
+    private void DrawHud(float width)
     {
-        // Top status bar
-        string shaderLabel = raycaster != null ? (raycaster.IsHologram ? "HologramScanline" : $"Blinn-Phong ({raycaster.CurrentPaintName})") : "Blinn-Phong";
-        string projLabel = (Camera.main != null && Camera.main.orthographic) ? "Orthographic" : "Perspective";
-        string status = $"Projection: {projLabel}  |  Shader: {shaderLabel}  |  {(raycaster != null ? raycaster.LastInteraction : "")}";
-        GUI.Box(new Rect(12, 10, Screen.width - 132, 30), status, _hudStyle);
+        Rect topBar = new Rect(10, 10, width - 20, 34);
+        Rect bottomBar = new Rect(width / 2f - 300f, 676, 600, 34);
+        Rect debugPanel = new Rect(width - 230, 52, 220, 124);
 
-        if (GUI.Button(new Rect(Screen.width - 110, 10, 98, 30), "MENU [ESC]", _buttonStyle))
-            SetPaused(true);
+        // The raycaster ignores clicks on these areas
+        Vector2 mouse = Event.current.mousePosition;
+        IsPointerOverUI = topBar.Contains(mouse) || bottomBar.Contains(mouse)
+                          || (showDebug && debugPanel.Contains(mouse));
 
-        // [B] Bonus Debug Panel (top-right)
-        if (_showDebug)
-        {
-            Rect dbg = new Rect(Screen.width - 230, 48, 218, 128);
-            GUILayout.BeginArea(dbg, _panelStyle);
-            GUILayout.Label($"DEBUG [F1]  ·  FPS: {Mathf.RoundToInt(_fpsSmoothed)}", _bodyStyle);
-            GUILayout.Space(4);
+        string shader = raycaster.IsHologram ? "Hologram" : "Blinn-Phong, " + raycaster.CurrentPaintName;
+        string projection = Camera.main.orthographic ? "Orthographic" : "Perspective";
+        GUI.Label(topBar, $"  {projection}  |  {shader}  |  {raycaster.LastInteraction}", panelStyle);
 
-            if (GUILayout.Button($"Shadows: {(_shadowsEnabled ? "ON" : "OFF")}", _buttonStyle, GUILayout.Height(26)))
-            {
-                _shadowsEnabled = !_shadowsEnabled;
-                if (mainDirectionalLight != null)
-                    mainDirectionalLight.shadows = _shadowsEnabled ? LightShadows.Soft : LightShadows.None;
-            }
-            GUILayout.Space(4);
-            if (GUILayout.Button($"Post-Processing: {(_postProcessEnabled ? "ON" : "OFF")}", _buttonStyle, GUILayout.Height(26)))
-            {
-                _postProcessEnabled = !_postProcessEnabled;
-                if (postProcessVolume != null)
-                    postProcessVolume.enabled = _postProcessEnabled;
-            }
-            GUILayout.EndArea();
-        }
-
-        // Bottom quick-action bar
-        float barW = Mathf.Min(Screen.width - 24f, 760f);
-        Rect bottom = new Rect((Screen.width - barW) * 0.5f, Screen.height - 46f, barW, 36f);
-        GUILayout.BeginArea(bottom);
+        GUILayout.BeginArea(bottomBar);
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("[P] Projection", _buttonStyle, GUILayout.Height(30)) && Camera.main != null)
-        {
-            Camera.main.orthographic = !Camera.main.orthographic;
-            Camera.main.orthographicSize = 3.5f;
-        }
-        if (GUILayout.Button("[H] Hologram", _buttonStyle, GUILayout.Height(30)) && raycaster != null)
-            raycaster.ToggleHologram();
-        if (GUILayout.Button("[V] Paint Color", _buttonStyle, GUILayout.Height(30)) && raycaster != null)
-            raycaster.CyclePaintColor();
-        if (GUILayout.Button("[F1] Debug", _buttonStyle, GUILayout.Height(30)))
-            _showDebug = !_showDebug;
+        if (Button("[P] Projection")) cameraController.ToggleProjection();
+        if (Button("[H] Hologram")) raycaster.ToggleHologram();
+        if (Button("[V] Color")) raycaster.CyclePaintColor();
+        if (Button("[F1] Debug")) showDebug = !showDebug;
+        if (Button("[Esc] Menu")) SetMenuOpen(true);
         GUILayout.EndHorizontal();
         GUILayout.EndArea();
+
+        if (showDebug) DrawDebugPanel(debugPanel);
+    }
+
+    private void DrawDebugPanel(Rect area)
+    {
+        GUILayout.BeginArea(area, panelStyle);
+        GUILayout.Label($"FPS: {fps:F0}", textStyle);
+
+        if (Button("Shadows: " + OnOff(cameraData.renderShadows)))
+            cameraData.renderShadows = !cameraData.renderShadows;
+        if (Button("Post-processing: " + OnOff(postProcessVolume.enabled)))
+            postProcessVolume.enabled = !postProcessVolume.enabled;
+
+        GUILayout.EndArea();
+    }
+
+    private bool Button(string label)
+    {
+        return GUILayout.Button(label, buttonStyle, GUILayout.Height(30));
+    }
+
+    private static string OnOff(bool value)
+    {
+        return value ? "ON" : "OFF";
+    }
+
+    private void CreateStyles()
+    {
+        Texture2D dark = ColorTexture(new Color(0.07f, 0.10f, 0.16f, 0.9f));
+        Texture2D blue = ColorTexture(new Color(0.15f, 0.42f, 0.78f));
+
+        textStyle = new GUIStyle(GUI.skin.label) { fontSize = 14 };
+        textStyle.normal.textColor = Color.white;
+
+        titleStyle = new GUIStyle(textStyle) { fontSize = 24, alignment = TextAnchor.MiddleCenter };
+
+        panelStyle = new GUIStyle(textStyle) { padding = new RectOffset(14, 14, 8, 8) };
+        panelStyle.normal.background = dark;
+
+        buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 13 };
+        buttonStyle.normal.background = blue;
+        buttonStyle.normal.textColor = Color.white;
+    }
+
+    private static Texture2D ColorTexture(Color color)
+    {
+        Texture2D texture = new Texture2D(1, 1);
+        texture.SetPixel(0, 0, color);
+        texture.Apply();
+        return texture;
     }
 }

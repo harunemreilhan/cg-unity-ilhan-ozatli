@@ -1,150 +1,117 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 /// <summary>
-/// Interactive showroom camera (Mac trackpad & mouse friendly):
-/// - Free Walk: [W/A/S/D] move + [Arrow Keys] or [Right-Click Drag] look around
-/// - Bezier Cinematic Tour: [C] key follows custom De Casteljau BezierCurve
-/// - Perspective <-> Orthographic toggle: [P] key at runtime
-/// - Smooth Quaternion.LookRotation + Quaternion.Slerp target tracking
+/// Camera with two modes:
+/// - Free walk: WASD moves, arrow keys or right mouse drag look around.
+/// - Bezier tour [C]: the camera follows the Bezier rail and looks at the car.
+/// [P] switches between perspective and orthographic projection.
 /// </summary>
 public class ShowroomCameraController : MonoBehaviour
 {
-    [Header("Target & Bezier Rail")]
+    [Header("Bezier tour")]
     [SerializeField] private Transform target;
     [SerializeField] private BezierCurve cameraRail;
+    [SerializeField] private float railSpeed = 0.1f;
     [SerializeField] private float lookSpeed = 5f;
-    [SerializeField] private float orthoSize = 3.8f;
-    [SerializeField] private float railSpeed = 0.08f;
 
-    [Header("Free Walk (WASD + Arrow Keys / Right-Click)")]
+    [Header("Free walk")]
     [SerializeField] private float walkSpeed = 4.5f;
+    [SerializeField] private float eyeHeight = 1.85f;
     [SerializeField] private float arrowTurnSpeed = 75f;
     [SerializeField] private float lookSensitivity = 0.18f;
-    [SerializeField] private float minY = 1.2f;
-    [SerializeField] private float maxY = 4.0f;
 
-    private bool followRail = false;
-    private bool freeWalkActive = false;
-    private float railT = 0f;
-    private float yaw;
-    private float pitch;
+    [Header("Projection")]
+    [SerializeField] private float orthoSize = 3.5f;
+
     private Camera cam;
+    private bool onRail;
+    private float railTime;
+    private float yaw;   // look left / right, in degrees
+    private float pitch; // look up / down, in degrees
 
-    void Start()
+    private void Start()
     {
         cam = GetComponent<Camera>();
-        Vector3 euler = transform.eulerAngles;
-        yaw = euler.y;
-        pitch = euler.x > 180f ? euler.x - 360f : euler.x;
-        // Start in Free Walk mode outside the showroom so user walks straight through the automatic glass door!
-        freeWalkActive = true;
+        ReadAnglesFromCamera();
     }
 
-    void Update()
+    private void Update()
     {
-        if (ShowroomUIManager.IsMenuOpen) return;
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null || ShowroomUIManager.IsMenuOpen) return;
 
-        float dt = Time.deltaTime;
+        if (keyboard.pKey.wasPressedThisFrame) ToggleProjection();
+        if (keyboard.cKey.wasPressedThisFrame) SetRailMode(!onRail);
 
-        if (Keyboard.current != null)
-        {
-            // [P] Perspective <-> Orthographic projection switch
-            if (Keyboard.current.pKey.wasPressedThisFrame)
-            {
-                cam.orthographic = !cam.orthographic;
-                cam.orthographicSize = orthoSize;
-            }
-
-            // [C] Toggle De Casteljau Bezier cinematic camera rail
-            if (Keyboard.current.cKey.wasPressedThisFrame)
-            {
-                followRail = !followRail;
-                freeWalkActive = !followRail;
-                if (freeWalkActive)
-                {
-                    Vector3 pos = transform.position;
-                    pos.y = 1.85f;
-                    transform.position = pos;
-                    Vector3 euler = transform.eulerAngles;
-                    yaw = euler.y;
-                    pitch = Mathf.Clamp(euler.x > 180f ? euler.x - 360f : euler.x, -30f, 30f);
-                }
-            }
-
-            // [W/A/S/D] Free walk movement inside showroom bounds
-            Vector3 move = Vector3.zero;
-            if (Keyboard.current.wKey.isPressed) move += transform.forward;
-            if (Keyboard.current.sKey.isPressed) move -= transform.forward;
-            if (Keyboard.current.dKey.isPressed) move += transform.right;
-            if (Keyboard.current.aKey.isPressed) move -= transform.right;
-
-            if (move.sqrMagnitude > 0.001f)
-            {
-                followRail = false;
-                freeWalkActive = true;
-                move.y = 0f;
-                Vector3 nextPos = transform.position + move.normalized * (walkSpeed * dt);
-                nextPos.x = Mathf.Clamp(nextPos.x, -7.2f, 17.5f);
-                nextPos.z = Mathf.Clamp(nextPos.z, -7.2f, 7.2f);
-                nextPos.y = Mathf.Lerp(transform.position.y, 1.85f, dt * 6f);
-                transform.position = nextPos;
-            }
-
-            // [Arrow Keys] MacBook trackpad-friendly look around (Quaternion yaw * pitch)
-            float keyYaw = 0f;
-            float keyPitch = 0f;
-            if (Keyboard.current.leftArrowKey.isPressed)  keyYaw -= 1f;
-            if (Keyboard.current.rightArrowKey.isPressed) keyYaw += 1f;
-            if (Keyboard.current.upArrowKey.isPressed)    keyPitch -= 1f;
-            if (Keyboard.current.downArrowKey.isPressed)  keyPitch += 1f;
-
-            if (Mathf.Abs(keyYaw) > 0.01f || Mathf.Abs(keyPitch) > 0.01f)
-            {
-                followRail = false;
-                freeWalkActive = true;
-                yaw += keyYaw * arrowTurnSpeed * dt;
-                pitch = Mathf.Clamp(pitch + keyPitch * arrowTurnSpeed * 0.7f * dt, -50f, 60f);
-                ApplyQuaternionLook(dt);
-            }
-        }
-
-        // Optional Right-Click drag for mouse users
-        if (Mouse.current != null && Mouse.current.rightButton.isPressed)
-        {
-            followRail = false;
-            freeWalkActive = true;
-            Vector2 delta = Mouse.current.delta.ReadValue();
-            yaw += delta.x * lookSensitivity;
-            pitch = Mathf.Clamp(pitch - delta.y * lookSensitivity, -50f, 60f);
-            ApplyQuaternionLook(dt);
-        }
-
-        // Bezier rail motion
-        if (followRail && cameraRail != null)
-        {
-            railT = (railT + railSpeed * dt) % 1f;
-            transform.position = cameraRail.EvaluateWorld(railT);
-        }
-
-        // Smoothly look at target when on rail or initial showcase view
-        if (!freeWalkActive && target != null)
-        {
-            Vector3 direction = target.position - transform.position;
-            if (direction.sqrMagnitude > 0.001f)
-            {
-                Quaternion targetRot = Quaternion.LookRotation(direction);
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, dt * lookSpeed);
-                Vector3 euler = transform.eulerAngles;
-                yaw = euler.y;
-                pitch = euler.x > 180f ? euler.x - 360f : euler.x;
-            }
-        }
+        if (onRail) FollowRail();
+        else FreeWalk(keyboard);
     }
 
-    private void ApplyQuaternionLook(float dt)
+    public void ToggleProjection()
     {
-        Quaternion lookRot = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(pitch, Vector3.right);
-        transform.rotation = Quaternion.Slerp(transform.rotation, lookRot, dt * 14f);
+        cam.orthographic = !cam.orthographic;
+        cam.orthographicSize = orthoSize;
+    }
+
+    private void SetRailMode(bool active)
+    {
+        onRail = active;
+        if (!onRail) ReadAnglesFromCamera(); // continue looking where the tour stopped
+    }
+
+    private void FollowRail()
+    {
+        // PingPong moves t from 0 to 1 and back, so the tour never jumps
+        railTime += railSpeed * Time.deltaTime;
+        transform.position = cameraRail.EvaluateWorld(Mathf.PingPong(railTime, 1f));
+
+        // Rotate smoothly towards the car
+        Quaternion lookAtCar = Quaternion.LookRotation(target.position - transform.position);
+        transform.rotation = Quaternion.Slerp(transform.rotation, lookAtCar, lookSpeed * Time.deltaTime);
+    }
+
+    private void FreeWalk(Keyboard keyboard)
+    {
+        // 1. Look: arrow keys (trackpad friendly) or right mouse drag
+        yaw += Axis(keyboard.leftArrowKey, keyboard.rightArrowKey) * arrowTurnSpeed * Time.deltaTime;
+        pitch += Axis(keyboard.upArrowKey, keyboard.downArrowKey) * arrowTurnSpeed * Time.deltaTime;
+
+        Mouse mouse = Mouse.current;
+        if (mouse != null && mouse.rightButton.isPressed)
+        {
+            Vector2 drag = mouse.delta.ReadValue();
+            yaw += drag.x * lookSensitivity;
+            pitch -= drag.y * lookSensitivity;
+        }
+        pitch = Mathf.Clamp(pitch, -50f, 60f);
+
+        // Yaw around the world Y axis combined with pitch around the local X axis
+        Quaternion look = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(pitch, Vector3.right);
+        transform.rotation = Quaternion.Slerp(transform.rotation, look, 14f * Time.deltaTime);
+
+        // 2. Move: only the yaw is used, so looking up or down does not change the walk
+        Vector3 input = new Vector3(Axis(keyboard.aKey, keyboard.dKey), 0f, Axis(keyboard.sKey, keyboard.wKey));
+        Vector3 direction = Quaternion.AngleAxis(yaw, Vector3.up) * input.normalized;
+        Vector3 position = transform.position + direction * (walkSpeed * Time.deltaTime);
+
+        // Stay inside the showroom and the plaza, and return to eye height after the tour
+        position.x = Mathf.Clamp(position.x, -7.2f, 17.5f);
+        position.z = Mathf.Clamp(position.z, -7.2f, 7.2f);
+        position.y = Mathf.Lerp(position.y, eyeHeight, 6f * Time.deltaTime);
+        transform.position = position;
+    }
+
+    private void ReadAnglesFromCamera()
+    {
+        yaw = transform.eulerAngles.y;
+        pitch = Mathf.DeltaAngle(0f, transform.eulerAngles.x); // converts 350 degrees to -10
+    }
+
+    // -1, 0 or +1 depending on which of the two keys is held down
+    private static float Axis(KeyControl negative, KeyControl positive)
+    {
+        return positive.ReadValue() - negative.ReadValue();
     }
 }
