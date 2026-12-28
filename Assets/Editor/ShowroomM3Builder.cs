@@ -42,6 +42,7 @@ public static class ShowroomM3Builder
         // GitHub Pages needs Gzip together with the decompression fallback
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
+        // docs/index.html adds a version number to the file names: change it after a new build
         Build(BuildTarget.WebGL, "docs");
     }
 

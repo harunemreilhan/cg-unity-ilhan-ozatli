@@ -57,12 +57,15 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/docs.loader.js";
+      // The version keeps browsers from mixing cached files of an older build with new ones,
+      // which crashes with "too much recursion". Change it after every new build.
+      var version = "?v=20261228";
+      var loaderUrl = buildUrl + "/docs.loader.js" + version;
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/docs.data.unityweb",
-        frameworkUrl: buildUrl + "/docs.framework.js.unityweb",
-        codeUrl: buildUrl + "/docs.wasm.unityweb",
+        dataUrl: buildUrl + "/docs.data.unityweb" + version,
+        frameworkUrl: buildUrl + "/docs.framework.js.unityweb" + version,
+        codeUrl: buildUrl + "/docs.wasm.unityweb" + version,
         streamingAssetsUrl: "StreamingAssets",
 
         // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
