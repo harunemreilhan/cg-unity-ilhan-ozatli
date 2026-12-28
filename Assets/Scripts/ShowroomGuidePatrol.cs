@@ -1,99 +1,58 @@
 using UnityEngine;
 
 /// <summary>
-/// Controls the rigged Showroom Guide character patrolling between showroom waypoints
-/// and driving the Animator Blend Tree ("Speed" parameter: Idle -> Walk -> Run).
+/// The guide walks from waypoint to waypoint and waits at each one.
+/// The Animator parameter "Speed" is the real speed in m/s. The blend tree uses it to
+/// mix Idle (0) -> Walk (1.65) -> Run (3.6), so the feet match the movement.
 /// </summary>
 public class ShowroomGuidePatrol : MonoBehaviour
 {
     [SerializeField] private Animator animator;
-    [SerializeField] private Vector3[] waypoints = new Vector3[]
-    {
-        new Vector3(-4.8f, 0f, -3.2f),
-        new Vector3(-4.8f, 0f,  3.6f),
-        new Vector3( 4.2f, 0f,  3.6f),
-        new Vector3( 4.2f, 0f, -3.2f)
-    };
-    [SerializeField] private float walkSpeed = 1.4f;
-    [SerializeField] private float runSpeed = 2.8f;
-    [SerializeField] private float pauseDuration = 2.0f;
+    [SerializeField] private Vector3[] waypoints;
+    [SerializeField] private float walkSpeed = 1.65f;    // speed of the feet in the walk clip
+    [SerializeField] private float runSpeed = 3.6f;      // speed of the feet in the run clip
+    [SerializeField] private float acceleration = 3f;
+    [SerializeField] private float runDistance = 3.5f;   // farther away than this: run
+    [SerializeField] private float arriveDistance = 0.4f;
+    [SerializeField] private float pauseDuration = 2f;
 
-    private int _waypointIndex;
-    private float _pauseTimer;
-    private float _currentBlendSpeed;
-    private SkinnedMeshRenderer[] _skinnedRenderers;
-
-    private void Awake()
-    {
-        if (animator == null)
-            animator = GetComponentInChildren<Animator>();
-        _skinnedRenderers = GetComponentsInChildren<SkinnedMeshRenderer>();
-        if (_skinnedRenderers != null)
-        {
-            foreach (var smr in _skinnedRenderers)
-                smr.updateWhenOffscreen = true;
-        }
-    }
+    private int waypointIndex;
+    private float pauseTimer;
+    private float speed;
 
     private void Update()
     {
-        if (waypoints == null || waypoints.Length == 0) return;
+        Vector3 toWaypoint = waypoints[waypointIndex] - transform.position;
+        toWaypoint.y = 0f;
+        float distance = toWaypoint.magnitude;
 
-        float targetBlend = 0f;
-        if (_pauseTimer > 0f)
+        // 1. Choose the target speed
+        float targetSpeed;
+        if (pauseTimer > 0f)
         {
-            _pauseTimer -= Time.deltaTime;
-            targetBlend = 0f; // Idle
+            pauseTimer -= Time.deltaTime;
+            targetSpeed = 0f;
+        }
+        else if (distance < arriveDistance)
+        {
+            waypointIndex = (waypointIndex + 1) % waypoints.Length;
+            pauseTimer = pauseDuration;
+            targetSpeed = 0f;
         }
         else
         {
-            Vector3 target = waypoints[_waypointIndex];
-            Vector3 toTarget = target - transform.position;
-            toTarget.y = 0f;
-            float dist = toTarget.magnitude;
+            targetSpeed = distance > runDistance ? runSpeed : walkSpeed;
 
-            if (dist < 0.2f)
-            {
-                _waypointIndex = (_waypointIndex + 1) % waypoints.Length;
-                _pauseTimer = pauseDuration;
-            }
-            else
-            {
-                // Run on long stretches (> 3.5m), Walk when approaching waypoint
-                bool isRunning = dist > 3.5f;
-                float moveSpeed = isRunning ? runSpeed : walkSpeed;
-                targetBlend = isRunning ? 1.0f : 0.5f;
-
-                Vector3 dir = toTarget.normalized;
-                transform.position += dir * (moveSpeed * Time.deltaTime);
-
-                Quaternion targetRot = Quaternion.LookRotation(dir, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * 6f);
-            }
+            // Turn smoothly towards the waypoint
+            Quaternion look = Quaternion.LookRotation(toWaypoint);
+            transform.rotation = Quaternion.Slerp(transform.rotation, look, 5f * Time.deltaTime);
         }
 
-        _currentBlendSpeed = Mathf.Lerp(_currentBlendSpeed, targetBlend, Time.deltaTime * 5f);
-        if (animator != null)
-        {
-            animator.SetFloat("Speed", _currentBlendSpeed);
-        }
-    }
+        // 2. Change the speed gradually and move forward
+        speed = Mathf.MoveTowards(speed, targetSpeed, acceleration * Time.deltaTime);
+        transform.position += transform.forward * (speed * Time.deltaTime);
 
-    private void LateUpdate()
-    {
-        // Keep Mixamo Humanoid feet planted cleanly on the showroom floor (y = 0) during Idle/Walk/Run
-        if (_skinnedRenderers == null || _skinnedRenderers.Length == 0) return;
-        float minFootY = float.MaxValue;
-        for (int i = 0; i < _skinnedRenderers.Length; i++)
-        {
-            if (_skinnedRenderers[i] != null)
-                minFootY = Mathf.Min(minFootY, _skinnedRenderers[i].bounds.min.y);
-        }
-        if (minFootY < float.MaxValue && Mathf.Abs(minFootY) > 0.005f)
-        {
-            Vector3 p = transform.position;
-            p.y = Mathf.Clamp(p.y - minFootY, 0f, 1.4f);
-            transform.position = p;
-        }
+        // 3. The blend tree picks the matching animation
+        animator.SetFloat("Speed", speed);
     }
 }
