@@ -7,9 +7,9 @@ using UnityEngine;
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(BezierCurve))]
 public class ProceduralTubeMesh : MonoBehaviour
 {
-    [SerializeField] private int lengthSegments = 30;  // pieces along the curve
+    [SerializeField] private int lengthSegments = 30;  // pieces along the curve - road
     [SerializeField] private int radialSegments = 12;  // sides of the circle
-    [SerializeField] private float radius = 0.08f;
+    [SerializeField] private float radius = 0.08f; // diameter of curve 
 
     private void Start()
     {
@@ -22,7 +22,7 @@ public class ProceduralTubeMesh : MonoBehaviour
         int vertsPerRing = radialSegments + 1;
         int vertexCount = (lengthSegments + 1) * vertsPerRing;
 
-        Vector3[] vertices = new Vector3[vertexCount];
+        Vector3[] vertices = new Vector3[vertexCount]; // where we are points
         Vector3[] normals = new Vector3[vertexCount];
         Vector2[] uvs = new Vector2[vertexCount];
         int[] triangles = new int[lengthSegments * radialSegments * 6]; // 2 triangles per quad
